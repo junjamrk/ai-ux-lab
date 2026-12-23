@@ -1,0 +1,17 @@
+{
+  "caseId": "001",
+  "slug": "parallel-agent-run",
+  "title": "多 Agent 并行研究可视化",
+  "liveUrl": "https://junjamrk.github.io/ai-ux-lab/",
+  "githubRepo": "https://github.com/junjamrk/ai-ux-lab",
+  "quotedTweetUrl": "https://x.com/a1x45h/status/2131767029338366428",
+  "quotedAuthor": "@a1x45h",
+  "demoVideoRelPath": "cases/001-parallel-agent-run/demo.mp4",
+  "mainTweet": "全网都在转 @a1x45h 这条 93% 收藏赞比的「多 Agent 并行交互」，都在喊“做 AI 产品的直接抄作业”。\n\n但我 1:1 复现成可交互网页后，发现直接照抄会踩 3 个生产大坑——其中最致命的一个，连原帖最高赞评论都在吐槽：\n\n「想点 Stop 急停时，按钮一直在上下逃跑（实测漂移超 380px）」👇\n\n我做了原版 vs 生产修复版对比 + 3 个跨场景举一反三原型，在线可玩链接和源码放首评 🧵",
+  "replies": [
+    "🔗 在线可交互复现实验室（点开直接玩）：\nhttps://junjamrk.github.io/ai-ux-lab/\n\n📦 完整源码 + 5 层深度拆解 + 可复用 Agent Skill：\nhttps://github.com/junjamrk/ai-ux-lab\n\n下面展开聊聊：为什么它收藏赞比高达 93%、3 个必踩的生产坑、以及怎么举一反三 👇",
+    "先说原版牛在哪（最值得吸收的 3 个设计原语）：\n\n1️⃣ 把“黑盒等待 12 秒”变成可扫视的并行进度树（tabular-nums 独立计时器消除等待焦虑）\n2️⃣ 第 2.8 秒的「! Rate limited, retrying → 自愈」太绝了：真实暴露小异常并展示自动恢复，比假装一路绿灯更让人信任\n3️⃣ 谁先跑完谁立刻折叠成单行绿勾结论，把视觉注意力自动让给还在跑的分支",
+    "但落进真实 AI 产品时，原版有 3 个明显盲区：\n\n❌ 坑 1（Fitts's Law 灾难）：Stop 放底栏，卡片展开/折叠把按钮推着跑，急停必点偏 → 修复：锚定到固定顶栏，漂移恒为 0px\n❌ 坑 2（并发爆炸）：3 个分支优雅，12 个并行 Agent 高度直接破 2000px\n❌ 坑 3（顺风局假设）：没处理「单分支失败需人工介入」和「两个 Agent 结论打架」",
+    "把原版抽象成一条通用原语：\nParallel Fan-Out → Micro-Telemetry & Self-Healing → Collapsible Convergence\n\n我在实验室里做了 3 个跨场景可交互原型，分别补齐这 3 个盲区：\n🔧 变体 A（AI Code Review）：安全扫描标红阻断 → 内联一键 Apply Patch 仅热重跑单分支\n⚖️ 变体 B（商业尽调）：官方 99.99% SLA vs 社区 3 次宕机 → 冲突证据对质 + 权重裁决\n🕸️ 变体 C（12-Agent 集群）：12 格点阵热力条 + 最多展 3 条焦点槽，高并发永不爆高度\n\n👏 原创致敬 @a1x45h（calcutta.studio）· 下期想看哪个 AI 交互复现？评论区甩链接 👇"
+  ]
+}

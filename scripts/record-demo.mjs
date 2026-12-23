@@ -63,16 +63,20 @@ function findChromeBinary() {
   throw new Error('Could not find Google Chrome or Playwright Chromium binary.');
 }
 
-async function waitForEndpoint(url, timeoutMs = 12000) {
+async function waitForPageTarget(url, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
       const res = await fetch(url);
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const targets = await res.json();
+        const page = Array.isArray(targets) ? targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl) : null;
+        if (page) return page;
+      }
     } catch {}
     await new Promise((r) => setTimeout(r, 200));
   }
-  throw new Error(`Timed out waiting for ${url}`);
+  throw new Error(`Timed out waiting for page target at ${url}`);
 }
 
 async function ensureLocalServer(targetUrl) {
@@ -166,11 +170,7 @@ async function main() {
 
   let cdp = null;
   try {
-    const targets = await waitForEndpoint(`http://127.0.0.1:${opts.port}/json/list`, 15000);
-    const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
-    if (!pageTarget?.webSocketDebuggerUrl) {
-      throw new Error(`No CDP page target found. stderr: ${chromeStderr.slice(0, 400)}`);
-    }
+    const pageTarget = await waitForPageTarget(`http://127.0.0.1:${opts.port}/json/list`, 15000);
 
     cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
     await cdp.connect();

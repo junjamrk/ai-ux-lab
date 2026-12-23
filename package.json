@@ -1,0 +1,12 @@
+{
+  "name": "ai-ux-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "workbench": "node scripts/workbench-server.mjs",
+    "preview": "node scripts/serve.mjs",
+    "record": "node scripts/record-demo.mjs",
+    "publish:api": "node scripts/publish-x-api.mjs"
+  }
+}

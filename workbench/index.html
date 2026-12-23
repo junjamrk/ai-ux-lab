@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本地发布工作台 — AI UX Lab</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%231d1d1f'/><circle cx='8' cy='8' r='3.5' fill='%2334c759'/></svg>" />
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --line: rgba(0, 0, 0, 0.07);
+      --ink: #1d1d1f;
+      --ink-2: #6e6e73;
+      --ink-3: #86868b;
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --green: #28a745;
+      --green-soft: rgba(52, 199, 89, 0.12);
+      --amber: #b45309;
+      --amber-soft: rgba(255, 159, 10, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: inherit; cursor: pointer; }
+    code { font-family: var(--font-mono); font-size: 11.5px; }
+
+    .wb-shell {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 56px 1fr;
+    }
+
+    /* macOS Translucent Toolbar */
+    .wb-topbar {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--line);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .wb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wb-title {
+      font-size: 14.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .local-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: #15803d;
+      background: var(--green-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .local-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #34c759;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.055);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 550;
+      padding: 5px 14px;
+      border-radius: 999px;
+      transition: all 150ms ease;
+    }
+
+    .seg button.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
+    }
+
+    .wb-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 550;
+      padding: 7px 13px;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: background 140ms ease;
+    }
+
+    .ghost-btn:hover { background: var(--bg); }
+    .ghost-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .primary-btn {
+      border: none;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(0, 113, 227, 0.28);
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .primary-btn:hover { background: var(--blue-hover); }
+    .primary-btn:active { transform: scale(0.97); }
+    .primary-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* Split Workspace */
+    .wb-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(380px, 0.85fr);
+      min-height: 0;
+    }
+
+    @media (max-width: 960px) {
+      .wb-body { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    /* Left: Live Preview / Video Audit */
+    .preview-pane {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .preview-frame-shell {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+      min-height: 0;
+    }
+
+    .frame-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-2);
+      background: #fbfbfd;
+    }
+
+    .frame-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .mini-btn:hover { background: var(--bg); }
+    .mini-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    iframe.live-iframe {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: #f5f5f7;
+    }
+
+    .video-stage {
+      flex: 1;
+      background: #111113;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    .video-stage video {
+      max-width: 100%;
+      max-height: calc(100% - 34px);
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      background: #000;
+    }
+
+    .video-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #a1a1a6;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Right: Apple Inspector & One-Click Publisher */
+    .inspector-pane {
+      border-left: 1px solid var(--line);
+      background: #ffffff;
+      padding: 20px 22px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .status-banner {
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--ink-2);
+    }
+
+    .status-banner.success {
+      background: var(--green-soft);
+      color: #14532d;
+    }
+
+    .status-banner.working {
+      background: rgba(0, 113, 227, 0.09);
+      color: #075985;
+    }
+
+    .status-banner.warn {
+      background: var(--amber-soft);
+      color: #92400e;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-tile {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--ink-3);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .stat-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .stat-v.stale { color: var(--amber); }
+    .stat-v.fresh { color: #15803d; }
+
+    .field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .field-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 13px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    textarea:focus {
+      background: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      padding: 4px 0;
+    }
+
+    .check-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .check-row input { accent-color: var(--blue); }
+
+    .reply-timer-card {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-text {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .timer-text strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+    }
+
+    details.thread-drawer {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    details.thread-drawer summary {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .drawer-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 8px);
+      background: rgba(29, 29, 31, 0.92);
+      color: #ffffff;
+      font-size: 12.5px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 180ms ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <div class="wb-shell">
+    <!-- Minimal macOS Top Bar -->
+    <header class="wb-topbar">
+      <div class="wb-left">
+        <span class="wb-title">AI UX Lab · 本地发布台</span>
+        <span class="local-pill"><span class="local-dot"></span>Localhost Only</span>
+      </div>
+
+      <div class="seg" role="tablist">
+        <button class="active" id="view-web" type="button">网页预览</button>
+        <button id="view-video" type="button">视频审核 (MP4)</button>
+      </div>
+
+      <div class="wb-right">
+        <a class="ghost-btn" id="cloud-link" href="https://junjamrk.github.io/ai-ux-lab/" target="_blank" rel="noreferrer">云端展示页 ↗</a>
+        <button class="primary-btn" id="btn-publish" type="button">一键发布到 X</button>
+      </div>
+    </header>
+
+    <div class="wb-body">
+      <!-- Left: Live Apple Showcase Preview / MP4 Video Audit -->
+      <section class="preview-pane">
+        <div class="preview-frame-shell">
+          <div class="frame-bar">
+            <span id="frame-label">云端展示页本地预览（苹果极简风 · 改完对话即刻刷新）</span>
+            <div class="frame-bar-actions">
+              <button class="mini-btn" id="btn-reload-preview" type="button">刷新预览</button>
+              <button class="mini-btn" id="btn-record" type="button">重新录制 MP4</button>
+              <button class="mini-btn" id="btn-deploy" type="button">同步部署云端</button>
+            </div>
+          </div>
+
+          <iframe class="live-iframe" id="preview-iframe" src="/preview/"></iframe>
+
+          <div class="video-stage hidden" id="video-stage">
+            <video id="demo-video" controls playsinline preload="metadata"></video>
+            <div class="video-meta" id="video-meta">等待加载视频信息...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Copy & Zero-Risk Publishing Inspector -->
+      <aside class="inspector-pane">
+        <div class="status-banner" id="status-banner">
+          🛡️ <strong>零风控模式就绪</strong>：点右上角「一键发布到 X」后，后台自动补录最新视频、推送云端网页、把 MP4 放进剪贴板并打开 X 官方引用框——你只需按 <code>⌘V</code> 粘视频点 <strong>Post</strong>。
+        </div>
+
+        <div class="status-grid">
+          <div class="stat-tile">
+            <span class="stat-k">1080p MP4 视频</span>
+            <span class="stat-v" id="stat-video">检查中...</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-k">云端展示页同步</span>
+            <span class="stat-v" id="stat-git">检查中...</span>
+          </div>
+        </div>
+
+        <div class="check-row">
+          <label><input type="checkbox" id="opt-autorecord" checked /> 页面有改动时自动重录 MP4</label>
+        </div>
+        <div class="check-row" style="margin-top:-10px;">
+          <label><input type="checkbox" id="opt-autodeploy" checked /> 发布前自动推送云端 GitHub Pages</label>
+        </div>
+
+        <div class="field-block">
+          <div class="field-head">
+            <span>主推文案（零外链 · 自动引用 @a1x45h）</span>
+            <span class="field-sub" id="char-count">0 字</span>
+          </div>
+          <textarea id="input-main" rows="7"></textarea>
+        </div>
+
+        <div class="field-block">
+          <div class="field-head">
+            <span>首评 Reply 1（含公网链接 · 避开限流）</span>
+            <button class="mini-btn" id="btn-copy-reply1" type="button">复制首评</button>
+          </div>
+          <textarea id="input-reply1" rows="5"></textarea>
+        </div>
+
+        <div class="reply-timer-card">
+          <div class="timer-text">
+            <strong id="timer-clock">建议主推后 2:00 发首评</strong>
+            防外链限流：发出主推后自动开始倒计时提醒
+          </div>
+          <button class="mini-btn" id="btn-copy-mp4" type="button">复制 MP4 到剪贴板</button>
+        </div>
+
+        <details class="thread-drawer">
+          <summary>展开后续 Thread（Reply 2 – 4 · 可编辑）</summary>
+          <div class="drawer-list" id="extra-replies"></div>
+        </details>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let state = null;
+    let countdownSec = 0;
+    let countdownInterval = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function setBanner(type, html) {
+      const el = $('status-banner');
+      el.className = `status-banner ${type || ''}`;
+      el.innerHTML = html;
+    }
+
+    function updateCharCount() {
+      const text = $('input-main').value || '';
+      $('char-count').textContent = `${text.length} 字 · 零外链`;
+    }
+
+    function renderExtraReplies(replies) {
+      const box = $('extra-replies');
+      box.innerHTML = replies
+        .slice(1)
+        .map(
+          (text, i) => `
+          <div class="field-block">
+            <div class="field-head">
+              <span>Reply ${i + 2}</span>
+              <button class="mini-btn" data-copy-extra="${i + 1}" type="button">复制</button>
+            </div>
+            <textarea rows="4" data-extra-idx="${i + 1}">${text.replace(/</g, '&lt;')}</textarea>
+          </div>
+        `
+        )
+        .join('');
+
+      box.querySelectorAll('[data-copy-extra]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.copyExtra);
+          const ta = box.querySelector(`[data-extra-idx="${idx}"]`);
+          navigator.clipboard.writeText(ta.value);
+          toast(`已复制 Reply ${idx + 1}`);
+        });
+      });
+
+      box.querySelectorAll('textarea[data-extra-idx]').forEach((ta) => {
+        ta.addEventListener('blur', saveDraftSilent);
+      });
+    }
+
+    function collectDraft() {
+      const replies = [$('input-reply1').value];
+      document.querySelectorAll('textarea[data-extra-idx]').forEach((ta) => {
+        replies[Number(ta.dataset.extraIdx)] = ta.value;
+      });
+      return {
+        mainTweet: $('input-main').value,
+        replies,
+      };
+    }
+
+    async function saveDraftSilent() {
+      await fetch('/api/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collectDraft()),
+      });
+    }
+
+    async function loadState(preserveInputs = false) {
+      const res = await fetch('/api/state');
+      state = await res.json();
+
+      $('cloud-link').href = state.draft.liveUrl;
+
+      if (!preserveInputs) {
+        $('input-main').value = state.draft.mainTweet || '';
+        $('input-reply1').value = state.draft.replies?.[0] || '';
+        renderExtraReplies(state.draft.replies || []);
+        updateCharCount();
+      }
+
+      const v = state.video;
+      const sv = $('stat-video');
+      if (!v.exists) {
+        sv.textContent = '尚未录制';
+        sv.className = 'stat-v stale';
+      } else if (v.stale) {
+        sv.textContent = `需重录 · ${v.sizeMB} MB`;
+        sv.className = 'stat-v stale';
+      } else {
+        sv.textContent = `最新 · ${v.duration || '--'}s / ${v.sizeMB} MB`;
+        sv.className = 'stat-v fresh';
+      }
+
+      const sg = $('stat-git');
+      if (state.git.dirtyCount > 0 || state.git.unpushedCount > 0) {
+        sg.textContent = `待同步 (${state.git.dirtyCount} 改 / ${state.git.unpushedCount} 推)`;
+        sg.className = 'stat-v stale';
+      } else {
+        sg.textContent = `已同步 (${state.git.head})`;
+        sg.className = 'stat-v fresh';
+      }
+
+      if (v.exists) {
+        const videoEl = $('demo-video');
+        const nextSrc = `/media/demo.mp4?t=${v.mtimeMs || Date.now()}`;
+        if (!videoEl.src.endsWith(nextSrc)) videoEl.src = nextSrc;
+        $('video-meta').textContent = `${v.resolution} · ${v.duration || '--'}s · ${v.sizeMB} MB · H.264 yuv420p (X 原生规格)`;
+      }
+    }
+
+    function startReplyCountdown(seconds = 120) {
+      clearInterval(countdownInterval);
+      countdownSec = seconds;
+      const tick = () => {
+        if (countdownSec <= 0) {
+          clearInterval(countdownInterval);
+          $('timer-clock').textContent = '✅ 可以发首评了（点上方复制首评）';
+          toast('2 分钟已到，可以安全发出带公网链接的首评！');
+          return;
+        }
+        const m = Math.floor(countdownSec / 60);
+        const s = String(countdownSec % 60).padStart(2, '0');
+        $('timer-clock').textContent = `首评安全倒计时 ${m}:${s}`;
+        countdownSec -= 1;
+      };
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
+    function setBusy(busy, message = '') {
+      ['btn-publish', 'btn-record', 'btn-deploy'].forEach((id) => {
+        $(id).disabled = busy;
+      });
+      if (busy && message) setBanner('working', `⏳ ${message}`);
+    }
+
+    // View toggle
+    $('view-web').addEventListener('click', () => {
+      $('view-web').classList.add('active');
+      $('view-video').classList.remove('active');
+      $('preview-iframe').classList.remove('hidden');
+      $('video-stage').classList.add('hidden');
+      $('frame-label').textContent = '云端展示页本地预览（苹果极简风 · 改完对话即刻刷新）';
+    });
+
+    $('view-video').addEventListener('click', () => {
+      $('view-video').classList.add('active');
+      $('view-web').classList.remove('active');
+      $('video-stage').classList.remove('hidden');
+      $('preview-iframe').classList.add('hidden');
+      $('frame-label').textContent = '已自动录制的 1080p 高清 X 上传成片审核';
+    });
+
+    $('btn-reload-preview').addEventListener('click', () => {
+      $('preview-iframe').src = `/preview/?r=${Date.now()}`;
+      loadState(true);
+      toast('已刷新预览');
+    });
+
+    $('input-main').addEventListener('input', updateCharCount);
+    $('input-main').addEventListener('blur', saveDraftSilent);
+    $('input-reply1').addEventListener('blur', saveDraftSilent);
+
+    $('btn-copy-reply1').addEventListener('click', () => {
+      navigator.clipboard.writeText($('input-reply1').value);
+      toast('已复制首评（含公网链接）');
+    });
+
+    $('btn-copy-mp4').addEventListener('click', async () => {
+      const res = await fetch('/api/copy-video', { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) toast('MP4 已复制到剪贴板，在 X 按 ⌘V 即可粘贴');
+      else toast(data.error || '复制失败');
+    });
+
+    $('btn-record').addEventListener('click', async () => {
+      setBusy(true, '正在后台无头录制最新苹果风 1080p MP4（约 25 秒）...');
+      try {
+        const res = await fetch('/api/record', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        await loadState(true);
+        $('view-video').click();
+        setBanner('success', `✅ 录制完成：${data.video.resolution} · ${data.video.duration}s · ${data.video.sizeMB} MB，已在左侧加载预览。`);
+      } catch (e) {
+        setBanner('warn', `⚠️ 录制失败：${e.message}`);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    $('btn-deploy').addEventListener('click', async () => {
+      setBusy(true, '正在提交并推送云端展示页至 GitHub Pages...');
+      try {
+        await saveDraftSilent();
+        const res = await fetch('/api/deploy', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        await loadState(true);
+        setBanner('success', `✅ 已推送至 GitHub，云端展示页 <strong>${state.draft.liveUrl}</strong> 将在约 20 秒内自动更新。`);
+      } catch (e) {
+        setBanner('warn', `⚠️ 部署失败：${e.message}`);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    $('btn-publish').addEventListener('click', async () => {
+      setBusy(true, '正在执行完整发布流水线：保存文案 → 检测补录视频 → 同步云端 → 复制 MP4 → 唤起 X 官方转发框...');
+      try {
+        const res = await fetch('/api/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            draft: collectDraft(),
+            autoRecord: $('opt-autorecord').checked,
+            autoDeploy: $('opt-autodeploy').checked,
+            openBrowser: true,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        await loadState(true);
+        startReplyCountdown(120);
+        setBanner(
+          'success',
+          `✅ <strong>全部就绪（零风控）</strong>：<br>${data.stepsLog.map((s) => `• ${s}`).join('<br>')}<br>👉 切到刚弹出的 X 发帖框，按 <code>⌘V</code> 粘贴视频，直接点蓝色 <strong>Post</strong> 即可！`
+        );
+      } catch (e) {
+        setBanner('warn', `⚠️ 发布准备中断：${e.message}`);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    loadState(false);
+  </script>
+</body>
+</html>
