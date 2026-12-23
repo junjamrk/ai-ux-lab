@@ -720,6 +720,7 @@
               <button class="mini-btn" id="btn-deploy" type="button">同步部署云端</button>
             </div>
             <div class="frame-bar-actions hidden" id="radar-actions">
+              <button class="mini-btn accent" id="btn-radar-run-picked" type="button">一键开跑已采纳</button>
               <button class="mini-btn" id="btn-radar-github" type="button">扫 GitHub 上游</button>
               <button class="mini-btn" id="btn-radar-refresh" type="button">刷新雷达</button>
             </div>
@@ -1035,7 +1036,15 @@
                 <div class="rc-author">
                   <span>${esc(c.authorHandle)}</span>
                   <span class="rc-tier">${esc(c.sourceTier || 'Radar')}</span>
-                  ${c.status === 'picked' ? '<span class="rc-tier" style="background:var(--green-soft);color:#15803d;">已采纳</span>' : ''}
+                  ${c.buildState === 'RUN_STATE_RUNNING'
+                    ? '<span class="rc-tier" style="background:var(--blue-soft);color:#0058b0;">⏳ AI 后台自动生产中...</span>'
+                    : c.buildState === 'QUEUED'
+                      ? '<span class="rc-tier" style="background:var(--amber-soft);color:#92400e;">🕒 排队等待自动生产</span>'
+                      : c.buildState === 'DONE'
+                        ? '<span class="rc-tier" style="background:var(--green-soft);color:#15803d;">✅ 已生产完成</span>'
+                        : c.status === 'picked'
+                          ? '<span class="rc-tier" style="background:var(--amber-soft);color:#92400e;">已采纳 · 待启动</span>'
+                          : ''}
                 </div>
                 <span class="rc-ratio ${ratioCls}">${esc(ratioPct)}</span>
               </div>
@@ -1048,8 +1057,14 @@
                 </span>
                 <div class="rc-actions">
                   <a class="mini-btn" href="${esc(c.url)}" target="_blank" rel="noreferrer">原帖 ↗</a>
-                  <button class="mini-btn accent" data-act="prompt" data-url="${esc(c.url)}" type="button">复制指令给 AI</button>
-                  ${c.status !== 'picked' ? `<button class="mini-btn" data-act="pick" data-id="${esc(c.id)}" type="button">采纳</button>` : ''}
+                  ${c.buildState === 'RUN_STATE_RUNNING'
+                    ? `<button class="mini-btn" disabled type="button">AI 生产中...</button>`
+                    : c.buildState === 'QUEUED'
+                      ? `<button class="mini-btn" disabled type="button">排队中...</button>`
+                      : c.buildState === 'DONE' && c.builtLiveUrl
+                        ? `<a class="mini-btn accent" href="${esc(c.builtLiveUrl)}" target="_blank" rel="noreferrer">查看成品 ↗</a>`
+                        : `<button class="mini-btn accent" data-act="build" data-id="${esc(c.id)}" type="button">${c.status === 'picked' ? '立即自动生产' : '采纳并自动生产'}</button>`}
+                  <button class="mini-btn" data-act="prompt" data-url="${esc(c.url)}" type="button">复制指令</button>
                   ${c.status !== 'archived' ? `<button class="mini-btn" data-act="archive" data-id="${esc(c.id)}" type="button">跳过</button>` : `<button class="mini-btn" data-act="restore" data-id="${esc(c.id)}" type="button">恢复</button>`}
                 </div>
               </div>
@@ -1063,6 +1078,35 @@
           const prompt = `请按 ux-case-pipeline 复现并举一反三这个新话题（部署到独立永久路径并更新本地工作台）：${btn.dataset.url}`;
           navigator.clipboard.writeText(prompt);
           toast('已复制 AI 生产指令，直接粘贴发给对话即可开做');
+        });
+      });
+
+      listEl.querySelectorAll('[data-act="build"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          btn.textContent = '启动中...';
+          try {
+            const res = await fetch('/api/radar/build', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: btn.dataset.id }),
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            radarData = data.radar;
+            renderRadar();
+            toast(
+              data.alreadyRunning
+                ? '该选题已在后台生产中'
+                : data.queued
+                  ? '前面有任务正在生产，已自动排入串行队列，完成后无缝启动！'
+                  : '已自动拉起后台 AI 开始复刻与举一反三！'
+            );
+          } catch (e) {
+            toast(`启动失败：${e.message}`);
+            btn.disabled = false;
+            btn.textContent = '采纳并自动生产';
+          }
         });
       });
 
@@ -1083,7 +1127,6 @@
           });
         });
       };
-      bindStatus('pick', 'picked', '已标记为采纳');
       bindStatus('archive', 'archived', '已归档跳过');
       bindStatus('restore', 'new', '已恢复为待选');
     }
@@ -1199,10 +1242,39 @@
       });
     });
 
+    $('btn-radar-run-picked').addEventListener('click', async () => {
+      const btn = $('btn-radar-run-picked');
+      btn.disabled = true;
+      btn.textContent = '启动中...';
+      try {
+        const res = await fetch('/api/radar/build-all-picked', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        radarData = data.radar;
+        renderRadar();
+        toast(data.count ? `已为 ${data.count} 条已采纳选题拉起后台 AI 自动生产！` : '当前没有待启动的已采纳选题');
+      } catch (e) {
+        toast(`批量启动失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '一键开跑已采纳';
+      }
+    });
+
     $('btn-radar-refresh').addEventListener('click', async () => {
       await loadRadar();
-      toast('已刷新选题雷达');
+      await loadState(true);
+      toast('已刷新选题雷达与案例列表');
     });
+
+    // Auto-poll active AI build status every 8s when Radar tab is open
+    setInterval(() => {
+      if ($('radar-stage').classList.contains('hidden')) return;
+      const hasActive = (radarData?.candidates || []).some((c) => c.buildState === 'RUN_STATE_RUNNING' || c.buildState === 'QUEUED');
+      if (hasActive) {
+        loadRadar().then(() => loadState(true));
+      }
+    }, 8000);
 
     $('btn-radar-add').addEventListener('click', async () => {
       const input = $('radar-url-input');

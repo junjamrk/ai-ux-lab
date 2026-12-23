@@ -34,6 +34,153 @@ const ACTIVE_CONFIG = path.join(CASES_DIR, 'active.json');
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.WORKBENCH_PORT || 4310);
 
+function getAntigravityEnv() {
+  return {
+    lsAddr: process.env.ANTIGRAVITY_LS_ADDRESS || '',
+    csrf: process.env.ANTIGRAVITY_CSRF_TOKEN || '',
+    projectId: process.env.ANTIGRAVITY_PROJECT_ID || '',
+  };
+}
+
+async function callConversationService(method, body) {
+  const { lsAddr, csrf } = getAntigravityEnv();
+  if (!lsAddr || !csrf) {
+    throw new Error('未检测到 Antigravity 会话服务环境变量（请由 Antigravity 启动工作台）');
+  }
+  const res = await fetch(`http://${lsAddr}/product.v1.ConversationService/${method}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Connect-Protocol-Version': '1',
+      'x-antigravity-csrf-token': csrf,
+    },
+    body: JSON.stringify(body || {}),
+    signal: AbortSignal.timeout(12000),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`ConversationService.${method} HTTP ${res.status}: ${text}`);
+  return JSON.parse(text);
+}
+
+function buildCasePromptForCandidate(c) {
+  return [
+    `请严格按仓库 /Users/bytedance/.gemini/antigravity/scratch/ai-ux-lab 里的 AGENTS.md、docs/QUALITY.md 和 .agents/skills/ux-case-pipeline/SKILL.md 全自动完成这个已采纳选题的深度复刻与举一反三，并上线独立永久链接：`,
+    '',
+    `- 原帖链接：${c.url}`,
+    `- 原作者：${c.authorHandle} (${c.authorName || ''})`,
+    `- 选题标题：${c.title}`,
+    c.summary ? `- 线索摘要：${c.summary}` : '',
+    c.primitiveIdea ? `- 抽象原语方向：${c.primitiveIdea}` : '',
+    c.upgradeAngle ? `- 增深度切入建议：${c.upgradeAngle}` : '',
+    '',
+    `必须严格遵守以下交付标准：`,
+    `1. 用 chrome-devtools 后台只读标签页打开原帖，逐帧截取视频关键帧并抓取真实数据与评论区痛点，完成后立即关闭你打开的临时标签页。`,
+    `2. 读取 /Users/bytedance/.gemini/antigravity/scratch/ai-ux-lab/data/cases.json 计算下一个顺序编号（如 004-<slug>），把所有纯英文苹果极简前端代码写入 web/cases/<id>-<slug>/（只使用相对 ./ 路径，严禁任何中文字符，顶栏仅保留 [Logo] AI UX Lab + Reproduction | Variations）。`,
+    `3. 严禁交互时 innerHTML 暴力重绘；Reproduction 与 3 个 Variations 全部保持持久化 DOM + 60fps 丝滑动画与原版同级手感，并实现 window.__playDemoDirector() 支持 ?demo=1 自动导演录屏。`,
+    `4. 写完 cases/<id>-<slug>/TEARDOWN.md、draft.json（liveUrl 使用永久路径 https://junjamrk.github.io/ai-ux-lab/cases/<id>-<slug>/，主推零外链，首评放永久链接）与 X_THREAD.md，更新 data/cases.json、cases/active.json 并运行 node scripts/sync-pages.mjs。`,
+    `5. 调用 http://127.0.0.1:4310/api/record（或 scripts/record-demo.mjs）自动录制 1080p demo.mp4 并用 read_file 抽帧视觉质检；如有瑕疵立即修复重录。`,
+    `6. 提交并推送至 GitHub origin/main 触发永久链接部署，验证新永久链接返回 HTTP 200，同时在 data/topic-radar.json 中把 id="${c.id}" 的记录更新为 buildState="DONE"、builtCaseId="<id>"、builtLiveUrl="https://junjamrk.github.io/ai-ux-lab/cases/<id>-<slug>/"。`,
+  ].filter(Boolean).join('\n');
+}
+
+async function startCandidateConversationNow(radar, target) {
+  const { projectId } = getAntigravityEnv();
+  const payload = {
+    title: `AI UX Lab 自动复刻：${target.authorHandle} — ${target.title}`,
+    model: 'pro',
+    tags: ['ai-ux-lab', 'auto-build'],
+    prompt: [{ text: buildCasePromptForCandidate(target) }],
+  };
+  if (projectId) payload.projectId = projectId;
+
+  const created = await callConversationService('CreateConversation', payload);
+  const convId = created?.conversation?.id || '';
+
+  target.status = 'picked';
+  target.buildConversationId = convId;
+  target.buildStartedAt = new Date().toISOString();
+  target.buildState = 'RUN_STATE_RUNNING';
+  target.buildError = '';
+  writeRadar(radar);
+  return convId;
+}
+
+async function refreshRadarBuildStates(radar) {
+  const { lsAddr, csrf } = getAntigravityEnv();
+  if (!lsAddr || !csrf) return radar;
+  let changed = false;
+  let anyRunning = false;
+
+  for (const c of radar.candidates || []) {
+    if (!c.buildConversationId) continue;
+    if (c.buildState === 'DONE') continue;
+    if (c.buildState !== 'RUN_STATE_RUNNING') continue;
+    try {
+      const info = await callConversationService('GetConversation', { conversationId: c.buildConversationId });
+      const rs = info?.state?.runState || info?.conversation?.state?.runState || '';
+      if (rs && rs !== c.buildState) {
+        c.buildState = rs === 'RUN_STATE_IDLE' ? 'DONE' : rs;
+        if (c.buildState === 'DONE') c.buildFinishedAt = new Date().toISOString();
+        changed = true;
+      }
+      if (c.buildState === 'RUN_STATE_RUNNING') anyRunning = true;
+    } catch {
+      anyRunning = true;
+    }
+  }
+  if (changed) writeRadar(radar);
+
+  // Auto-advance sequential queue if nothing is currently running
+  if (!anyRunning) {
+    const nextQueued = (radar.candidates || []).find((c) => c.buildState === 'QUEUED');
+    if (nextQueued) {
+      try {
+        await startCandidateConversationNow(radar, nextQueued);
+      } catch (err) {
+        nextQueued.buildState = 'ERROR';
+        nextQueued.buildError = err.message;
+        writeRadar(radar);
+      }
+    }
+  }
+  return radar;
+}
+
+async function launchBuildForCandidate(candidateId) {
+  const radar = await refreshRadarBuildStates(readRadar());
+  const target = (radar.candidates || []).find((c) => c.id === candidateId);
+  if (!target) throw new Error('未找到对应选题');
+  if (target.buildState === 'RUN_STATE_RUNNING' && target.buildConversationId) {
+    return { alreadyRunning: true, candidate: target, radar };
+  }
+  if (target.buildState === 'QUEUED') {
+    return { queued: true, candidate: target, radar };
+  }
+
+  const busy = (radar.candidates || []).some((c) => c.buildState === 'RUN_STATE_RUNNING');
+  if (busy) {
+    target.status = 'picked';
+    target.buildState = 'QUEUED';
+    target.buildQueuedAt = new Date().toISOString();
+    writeRadar(radar);
+    return { queued: true, candidate: target, radar };
+  }
+
+  const convId = await startCandidateConversationNow(radar, target);
+  return { launched: true, conversationId: convId, candidate: target, radar };
+}
+
+// Background sequential queue pump every 12s (runs even when browser tab is closed)
+setInterval(() => {
+  const radar = readRadar();
+  const needsCheck = (radar.candidates || []).some(
+    (c) => c.buildState === 'RUN_STATE_RUNNING' || c.buildState === 'QUEUED'
+  );
+  if (needsCheck) {
+    refreshRadarBuildStates(radar).catch(() => {});
+  }
+}, 12000);
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -430,7 +577,32 @@ const server = http.createServer(async (req, res) => {
 
     // Topic Radar Pool API
     if (pathname === '/api/radar' && req.method === 'GET') {
-      return sendJson(res, 200, readRadar());
+      const radar = await refreshRadarBuildStates(readRadar());
+      const { lsAddr, csrf } = getAntigravityEnv();
+      return sendJson(res, 200, {
+        ...radar,
+        autoBuildAvailable: Boolean(lsAddr && csrf),
+      });
+    }
+
+    if (pathname === '/api/radar/build' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      if (!body.id) return sendJson(res, 400, { ok: false, error: 'Missing candidate id' });
+      const resLaunch = await launchBuildForCandidate(body.id);
+      return sendJson(res, 200, { ok: true, ...resLaunch });
+    }
+
+    if (pathname === '/api/radar/build-all-picked' && req.method === 'POST') {
+      const radar = readRadar();
+      const pending = (radar.candidates || []).filter(
+        (c) => c.status === 'picked' && !c.buildConversationId && c.buildState !== 'DONE'
+      );
+      const launched = [];
+      for (const item of pending) {
+        const r = await launchBuildForCandidate(item.id);
+        launched.push({ id: item.id, title: item.title, conversationId: r.conversationId });
+      }
+      return sendJson(res, 200, { ok: true, count: launched.length, launched, radar: readRadar() });
     }
 
     if (pathname === '/api/radar/add' && req.method === 'POST') {
