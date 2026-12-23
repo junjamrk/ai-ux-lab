@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * AI UX Lab — Local-Only Apple Publishing Workbench Server
+ * AI UX Lab — Local-Only Apple Publishing Workbench Server (v2 Multi-Case + Topic Radar)
  *
  * Runs strictly on localhost (http://127.0.0.1:4310). Never deployed to cloud.
- * Lets the creator preview the cloud showcase, watch the auto-recorded 1080p MP4,
- * edit X copy, re-record, push-deploy to GitHub Pages, and trigger zero-risk
- * 1-click X publishing with ZERO terminal commands.
+ * Supports:
+ * - Permanent multi-case URLs (/cases/<id>-<slug>/) + instant case switching
+ * - Live Apple showcase preview & 1080p MP4 audit
+ * - Topic Radar pool synced with the 3-hour scheduled automation (data/topic-radar.json)
+ * - Auto-record, auto-sync GitHub Pages deploy, and zero-risk 1-click X publishing
  */
 
 import http from 'node:http';
@@ -13,28 +15,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { syncPages } from './sync-pages.mjs';
+import {
+  readRadar,
+  writeRadar,
+  mergeCandidates,
+  fetchTier2GithubCandidates,
+} from './radar-helper.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const WORKBENCH_DIR = path.join(ROOT, 'workbench');
 const WEB_DIR = path.join(ROOT, 'web');
-const ACTIVE_CONFIG = path.join(ROOT, 'cases/active.json');
-
-function getActiveCasePaths() {
-  let relDir = 'cases/001-parallel-agent-run';
-  if (fs.existsSync(ACTIVE_CONFIG)) {
-    try {
-      const cfg = JSON.parse(fs.readFileSync(ACTIVE_CONFIG, 'utf8'));
-      if (cfg.activeCaseDir) relDir = cfg.activeCaseDir;
-    } catch {}
-  }
-  const caseDir = path.join(ROOT, relDir);
-  return {
-    draftPath: path.join(caseDir, 'draft.json'),
-    threadMdPath: path.join(caseDir, 'X_THREAD.md'),
-  };
-}
+const CASES_DIR = path.join(ROOT, 'cases');
+const ACTIVE_CONFIG = path.join(CASES_DIR, 'active.json');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.WORKBENCH_PORT || 4310);
@@ -53,6 +48,66 @@ const MIME = {
 
 let activeJob = null;
 
+function listAllCases() {
+  if (!fs.existsSync(CASES_DIR)) return [];
+  const out = [];
+  for (const entry of fs.readdirSync(CASES_DIR, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const draftPath = path.join(CASES_DIR, entry.name, 'draft.json');
+    if (!fs.existsSync(draftPath)) continue;
+    try {
+      const d = JSON.parse(fs.readFileSync(draftPath, 'utf8'));
+      const webExists = fs.existsSync(path.join(WEB_DIR, 'cases', entry.name, 'index.html'));
+      out.push({
+        dirName: entry.name,
+        relDir: `cases/${entry.name}`,
+        caseId: d.caseId || entry.name.slice(0, 3),
+        slug: d.slug || entry.name,
+        title: d.title || entry.name,
+        quotedAuthor: d.quotedAuthor || '',
+        liveUrl: d.liveUrl || `https://junjamrk.github.io/ai-ux-lab/cases/${entry.name}/`,
+        hasWebDir: webExists,
+      });
+    } catch {}
+  }
+  return out.sort((a, b) => String(b.caseId).localeCompare(String(a.caseId)));
+}
+
+function getActiveCasePaths() {
+  let relDir = 'cases/002-non-conversational-ui';
+  if (fs.existsSync(ACTIVE_CONFIG)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(ACTIVE_CONFIG, 'utf8'));
+      if (cfg.activeCaseDir) relDir = cfg.activeCaseDir;
+    } catch {}
+  }
+  const dirName = path.basename(relDir);
+  const caseDir = path.join(ROOT, relDir);
+  const caseWebDir = path.join(WEB_DIR, 'cases', dirName);
+  return {
+    relDir,
+    dirName,
+    caseDir,
+    caseWebDir: fs.existsSync(caseWebDir) ? caseWebDir : WEB_DIR,
+    draftPath: path.join(caseDir, 'draft.json'),
+    threadMdPath: path.join(caseDir, 'X_THREAD.md'),
+  };
+}
+
+function setActiveCase(relDir) {
+  const dirName = path.basename(relDir);
+  const normalized = `cases/${dirName}`;
+  const draftPath = path.join(ROOT, normalized, 'draft.json');
+  if (!fs.existsSync(draftPath)) {
+    throw new Error(`Case not found: ${normalized}`);
+  }
+  fs.writeFileSync(ACTIVE_CONFIG, JSON.stringify({ activeCaseDir: normalized }, null, 2) + '\n', 'utf8');
+  if (fs.existsSync(path.join(WEB_DIR, 'cases', dirName, 'index.html'))) {
+    syncPages();
+  }
+  return getActiveCasePaths();
+}
+
 function readDraft() {
   const { draftPath } = getActiveCasePaths();
   return JSON.parse(fs.readFileSync(draftPath, 'utf8'));
@@ -69,11 +124,10 @@ function writeDraft(next) {
   };
   fs.writeFileSync(draftPath, JSON.stringify(merged, null, 2) + '\n', 'utf8');
 
-  // Keep X_THREAD.md synchronized
   const md = [
     `# Case #${merged.caseId} 防风控双线分发包`,
     '',
-    `- **在线公网实验室**：${merged.liveUrl}`,
+    `- **在线公网永久链接**：${merged.liveUrl}`,
     `- **GitHub 仓库**：${merged.githubRepo}`,
     `- **自动录制高清 MP4**：\`${merged.demoVideoRelPath}\``,
     `- **引用原帖**：${merged.quotedTweetUrl}`,
@@ -99,6 +153,7 @@ function writeDraft(next) {
 
 function getLatestMtimeMs(dir) {
   let latest = 0;
+  if (!fs.existsSync(dir)) return 0;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || entry.name === 'data') continue;
     const full = path.join(dir, entry.name);
@@ -113,7 +168,7 @@ function getLatestMtimeMs(dir) {
 
 function getGitStatus() {
   try {
-    const dirty = execFileSync('git', ['status', '--porcelain', '--', 'web/', 'data/', 'cases/', 'README.md'], {
+    const dirty = execFileSync('git', ['status', '--porcelain', '--', 'web/', 'data/cases.json', 'data/seed-sources.json', 'cases/', 'README.md'], {
       cwd: ROOT,
       encoding: 'utf8',
     }).trim();
@@ -136,12 +191,13 @@ function getGitStatus() {
 }
 
 function getVideoInfo(draft) {
+  const { caseWebDir } = getActiveCasePaths();
   const fullPath = path.join(ROOT, draft.demoVideoRelPath);
   if (!fs.existsSync(fullPath)) {
     return { exists: false, stale: true, path: fullPath };
   }
   const stat = fs.statSync(fullPath);
-  const webLatest = getLatestMtimeMs(WEB_DIR);
+  const webLatest = getLatestMtimeMs(caseWebDir);
   let duration = null;
   let resolution = '1920x1080';
   try {
@@ -195,8 +251,9 @@ function execAsync(cmd, args, envExtra = {}) {
 }
 
 async function runRecord(draft) {
+  const { dirName } = getActiveCasePaths();
   const outPath = path.join(ROOT, draft.demoVideoRelPath);
-  const previewUrl = `http://${HOST}:${PORT}/preview/?demo=1`;
+  const previewUrl = `http://${HOST}:${PORT}/cases/${dirName}/?demo=1`;
   activeJob = '正在自动录制 1080p 高清视频（约 25 秒）...';
   try {
     const res = await execAsync(process.execPath, [
@@ -213,16 +270,9 @@ async function runRecord(draft) {
 }
 
 async function runDeploy() {
-  activeJob = '正在同步并部署云端展示页（GitHub Pages）...';
+  activeJob = '正在同步永久链接并部署云端展示页（GitHub Pages）...';
   try {
-    // Sync data files into web/data
-    const webData = path.join(ROOT, 'web/data');
-    fs.mkdirSync(webData, { recursive: true });
-    for (const f of ['seed-sources.json', 'cases.json']) {
-      if (fs.existsSync(path.join(ROOT, 'data', f))) {
-        fs.copyFileSync(path.join(ROOT, 'data', f), path.join(webData, f));
-      }
-    }
+    syncPages();
     await execAsync('git', ['add', '-A']);
     const status = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).trim();
     if (status) {
@@ -300,22 +350,42 @@ function serveFile(res, filePath, req) {
   });
 }
 
+function buildStatePayload() {
+  const active = getActiveCasePaths();
+  const draft = readDraft();
+  const radar = readRadar();
+  const radarNewCount = (radar.candidates || []).filter((c) => c.status === 'new').length;
+  return {
+    activeCaseDir: active.relDir,
+    activeDirName: active.dirName,
+    cases: listAllCases(),
+    draft,
+    video: getVideoInfo(draft),
+    git: getGitStatus(),
+    quoteIntentUrl: buildQuoteIntentUrl(draft),
+    hasXApiToken: Boolean(loadEnvToken()),
+    radarNewCount,
+    radarLastScannedAt: radar.lastScannedAt,
+    activeJob,
+  };
+}
+
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url || '/', `http://${HOST}:${PORT}`);
   const pathname = parsed.pathname;
 
   try {
-    // API Routes
+    // Core Workbench API
     if (pathname === '/api/state' && req.method === 'GET') {
-      const draft = readDraft();
-      return sendJson(res, 200, {
-        draft,
-        video: getVideoInfo(draft),
-        git: getGitStatus(),
-        quoteIntentUrl: buildQuoteIntentUrl(draft),
-        hasXApiToken: Boolean(loadEnvToken()),
-        activeJob,
-      });
+      return sendJson(res, 200, buildStatePayload());
+    }
+
+    if (pathname === '/api/active-case' && req.method === 'POST') {
+      if (activeJob) return sendJson(res, 409, { ok: false, error: activeJob });
+      const body = await readJsonBody(req);
+      if (!body.activeCaseDir) return sendJson(res, 400, { ok: false, error: 'Missing activeCaseDir' });
+      setActiveCase(body.activeCaseDir);
+      return sendJson(res, 200, { ok: true, state: buildStatePayload() });
     }
 
     if (pathname === '/api/draft' && req.method === 'POST') {
@@ -358,24 +428,84 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    // Topic Radar Pool API
+    if (pathname === '/api/radar' && req.method === 'GET') {
+      return sendJson(res, 200, readRadar());
+    }
+
+    if (pathname === '/api/radar/add' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      if (!body.url || !String(body.url).trim()) {
+        return sendJson(res, 400, { ok: false, error: '请输入有效的 X 帖子链接' });
+      }
+      const resMerge = mergeCandidates(
+        [
+          {
+            url: body.url,
+            title: body.title || undefined,
+            summary: body.note || '手动丢进选题池的 X 线索，待 AI 深度拆解与复现。',
+            sourceTier: 'Manual',
+            status: 'new',
+          },
+        ],
+        { touchScan: false }
+      );
+      return sendJson(res, 200, { ok: true, ...resMerge });
+    }
+
+    if (pathname === '/api/radar/status' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const radar = readRadar();
+      const target = (radar.candidates || []).find((c) => c.id === body.id);
+      if (!target) return sendJson(res, 404, { ok: false, error: 'Candidate not found' });
+      if (['new', 'picked', 'archived'].includes(body.status)) {
+        target.status = body.status;
+      }
+      writeRadar(radar);
+      return sendJson(res, 200, { ok: true, radar });
+    }
+
+    if (pathname === '/api/radar/delete' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const radar = readRadar();
+      radar.candidates = (radar.candidates || []).filter((c) => c.id !== body.id);
+      writeRadar(radar);
+      return sendJson(res, 200, { ok: true, radar });
+    }
+
+    if (pathname === '/api/radar/scan-github' && req.method === 'POST') {
+      const resFetch = await fetchTier2GithubCandidates();
+      const merged = mergeCandidates(resFetch.found, {
+        summary: `手动拉取 Tier 2 上游库：发现 ${resFetch.found.length} 条线索`,
+      });
+      merged.radar.lastRunSummary = `Tier 2 上游库扫描：共扫描 ${resFetch.found.length} 条，新增 ${merged.added} 条待选（已跳过已做案例 ${merged.skippedExistingCase} 条）`;
+      writeRadar(merged.radar);
+      return sendJson(res, 200, {
+        ok: true,
+        fetched: resFetch.found.length,
+        added: merged.added,
+        updated: merged.updated,
+        errors: resFetch.errors,
+        radar: merged.radar,
+      });
+    }
+
     if (pathname === '/api/publish' && req.method === 'POST') {
       if (activeJob) return sendJson(res, 409, { ok: false, error: activeJob });
       const body = await readJsonBody(req);
       const draft = body.draft ? writeDraft(body.draft) : readDraft();
       const stepsLog = [];
 
-      // 1. Auto-record if stale or missing (when enabled)
       const videoBefore = getVideoInfo(draft);
       if (body.autoRecord && (!videoBefore.exists || videoBefore.stale || body.forceRecord)) {
         await runRecord(draft);
         stepsLog.push('已自动录制最新 1080p MP4 视频');
       }
 
-      // 2. Auto-deploy cloud web showcase if dirty/unpushed (when enabled)
       const gitBefore = getGitStatus();
       if (body.autoDeploy && (gitBefore.dirtyCount > 0 || gitBefore.unpushedCount > 0)) {
         await runDeploy();
-        stepsLog.push('已自动推送云端并触发 GitHub Pages 更新');
+        stepsLog.push('已自动推送云端并更新永久链接与主页');
       }
 
       const token = loadEnvToken();
@@ -395,7 +525,6 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // Zero-Risk Mode: Copy MP4 to macOS clipboard + open official X Intent in default Chrome
       const videoPath = path.join(ROOT, draft.demoVideoRelPath);
       let videoCopied = false;
       if (fs.existsSync(videoPath)) {
@@ -424,18 +553,32 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Static Preview of Public Cloud Showcase (/preview/*)
-    if (pathname === '/preview' || pathname === '/preview/') {
-      return serveFile(res, path.join(WEB_DIR, 'index.html'), req);
-    }
-    if (pathname.startsWith('/preview/')) {
-      const rel = pathname.slice('/preview/'.length);
-      const target = path.normalize(path.join(WEB_DIR, rel));
-      if (!target.startsWith(WEB_DIR)) return sendJson(res, 403, { error: 'Forbidden' });
+    // Serve Any Permanent Case Folder Locally (/cases/<slug>/*)
+    if (pathname.startsWith('/cases/')) {
+      const rel = pathname.slice('/cases/'.length);
+      const cleanRel = rel.endsWith('/') ? `${rel}index.html` : rel;
+      const target = path.normalize(path.join(WEB_DIR, 'cases', cleanRel));
+      if (!target.startsWith(path.join(WEB_DIR, 'cases'))) return sendJson(res, 403, { error: 'Forbidden' });
+      if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+        return serveFile(res, path.join(target, 'index.html'), req);
+      }
       return serveFile(res, target, req);
     }
 
-    // Stream demo.mp4
+    // Static Preview of Currently Active Case (/preview/*)
+    if (pathname === '/preview' || pathname === '/preview/') {
+      const { caseWebDir } = getActiveCasePaths();
+      return serveFile(res, path.join(caseWebDir, 'index.html'), req);
+    }
+    if (pathname.startsWith('/preview/')) {
+      const { caseWebDir } = getActiveCasePaths();
+      const rel = pathname.slice('/preview/'.length);
+      const target = path.normalize(path.join(caseWebDir, rel));
+      if (!target.startsWith(caseWebDir)) return sendJson(res, 403, { error: 'Forbidden' });
+      return serveFile(res, target, req);
+    }
+
+    // Stream demo.mp4 of active case
     if (pathname === '/media/demo.mp4') {
       const draft = readDraft();
       return serveFile(res, path.join(ROOT, draft.demoVideoRelPath), req);
@@ -452,5 +595,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`AI UX Lab Local Workbench running at http://${HOST}:${PORT}`);
+  console.log(`AI UX Lab Local Workbench v2 running at http://${HOST}:${PORT}`);
 });

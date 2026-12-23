@@ -9,14 +9,15 @@
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
-      --line: rgba(0, 0, 0, 0.07);
+      --line: rgba(0, 0, 0, 0.075);
       --ink: #1d1d1f;
       --ink-2: #6e6e73;
       --ink-3: #86868b;
       --blue: #0071e3;
       --blue-hover: #0077ed;
+      --blue-soft: rgba(0, 113, 227, 0.1);
       --green: #28a745;
-      --green-soft: rgba(52, 199, 89, 0.12);
+      --green-soft: rgba(52, 199, 89, 0.13);
       --amber: #b45309;
       --amber-soft: rgba(255, 159, 10, 0.14);
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
@@ -44,38 +45,60 @@
 
     /* macOS Translucent Toolbar */
     .wb-topbar {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.84);
       backdrop-filter: saturate(180%) blur(20px);
       border-bottom: 1px solid var(--line);
       padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
 
     .wb-left {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .wb-title {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 650;
       letter-spacing: -0.02em;
+      white-space: nowrap;
     }
+
+    .case-select {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid var(--line);
+      background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 550;
+      padding: 5px 28px 5px 11px;
+      border-radius: 999px;
+      max-width: 240px;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .case-select:hover { border-color: rgba(0, 0, 0, 0.16); }
 
     .local-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 550;
       color: #15803d;
       background: var(--green-soft);
       padding: 3px 9px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
     .local-dot {
@@ -91,6 +114,7 @@
       padding: 3px;
       border-radius: 999px;
       gap: 2px;
+      flex-shrink: 0;
     }
 
     .seg button {
@@ -99,9 +123,12 @@
       color: var(--ink-2);
       font-size: 12.5px;
       font-weight: 550;
-      padding: 5px 14px;
+      padding: 5px 13px;
       border-radius: 999px;
       transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .seg button.active {
@@ -110,10 +137,25 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
     }
 
+    .seg-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 650;
+    }
+
     .wb-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
+      flex-shrink: 0;
     }
 
     .ghost-btn {
@@ -137,7 +179,7 @@
       color: #ffffff;
       font-size: 13px;
       font-weight: 600;
-      padding: 8px 18px;
+      padding: 8px 17px;
       border-radius: 999px;
       box-shadow: 0 2px 10px rgba(0, 113, 227, 0.28);
       transition: background 140ms ease, transform 120ms ease;
@@ -154,11 +196,11 @@
       min-height: 0;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .wb-body { grid-template-columns: 1fr; overflow-y: auto; }
     }
 
-    /* Left: Live Preview / Video Audit */
+    /* Left Pane */
     .preview-pane {
       padding: 18px;
       display: flex;
@@ -184,6 +226,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       font-size: 12px;
       color: var(--ink-2);
       background: #fbfbfd;
@@ -192,7 +235,8 @@
     .frame-bar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .mini-btn {
@@ -203,10 +247,18 @@
       font-weight: 550;
       padding: 4px 10px;
       border-radius: 999px;
+      text-decoration: none;
+      transition: background 140ms ease;
     }
 
     .mini-btn:hover { background: var(--bg); }
     .mini-btn:disabled { opacity: 0.5; cursor: wait; }
+    .mini-btn.accent {
+      border-color: transparent;
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .mini-btn.accent:hover { background: var(--blue-hover); }
 
     iframe.live-iframe {
       width: 100%;
@@ -240,6 +292,196 @@
       color: #a1a1a6;
     }
 
+    /* Topic Radar Stage */
+    .radar-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #f5f5f7;
+    }
+
+    .radar-toolbar {
+      padding: 14px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .radar-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .radar-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .radar-input {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .radar-input:focus {
+      background: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .radar-filters {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .filter-pills {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .filter-pill.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .radar-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .radar-empty {
+      margin: 40px auto;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 13px;
+      max-width: 360px;
+      line-height: 1.65;
+    }
+
+    .radar-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025);
+    }
+
+    .radar-card.archived { opacity: 0.58; }
+
+    .rc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rc-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rc-tier {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--ink-2);
+    }
+
+    .rc-ratio {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--ink-2);
+    }
+
+    .rc-ratio.hot { background: var(--green-soft); color: #15803d; }
+    .rc-ratio.good { background: var(--blue-soft); color: #0058b0; }
+
+    .rc-title {
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .rc-summary {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .rc-angle {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #075985;
+      background: rgba(0, 113, 227, 0.06);
+      padding: 7px 10px;
+      border-radius: 10px;
+    }
+
+    .rc-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .rc-metrics {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .rc-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .hidden { display: none !important; }
 
     /* Right: Apple Inspector & One-Click Publisher */
@@ -250,7 +492,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
     }
 
     .status-banner {
@@ -275,6 +517,25 @@
     .status-banner.warn {
       background: var(--amber-soft);
       color: #92400e;
+    }
+
+    .permalink-bar {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .permalink-url {
+      font-family: var(--font-mono);
+      color: var(--ink-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .status-grid {
@@ -351,7 +612,7 @@
       justify-content: space-between;
       font-size: 12.5px;
       color: var(--ink-2);
-      padding: 4px 0;
+      padding: 2px 0;
     }
 
     .check-row label {
@@ -419,6 +680,7 @@
       opacity: 0;
       pointer-events: none;
       transition: all 180ms ease;
+      z-index: 99;
     }
 
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -429,31 +691,37 @@
     <!-- Minimal macOS Top Bar -->
     <header class="wb-topbar">
       <div class="wb-left">
-        <span class="wb-title">AI UX Lab · 本地发布台</span>
-        <span class="local-pill"><span class="local-dot"></span>Localhost Only</span>
+        <span class="wb-title">AI UX Lab</span>
+        <select class="case-select" id="case-select" aria-label="切换案例"></select>
+        <span class="local-pill"><span class="local-dot"></span>Localhost</span>
       </div>
 
       <div class="seg" role="tablist">
         <button class="active" id="view-web" type="button">网页预览</button>
-        <button id="view-video" type="button">视频审核 (MP4)</button>
+        <button id="view-video" type="button">视频审核</button>
+        <button id="view-radar" type="button">选题雷达 <span class="seg-badge hidden" id="radar-badge">0</span></button>
       </div>
 
       <div class="wb-right">
-        <a class="ghost-btn" id="cloud-link" href="https://junjamrk.github.io/ai-ux-lab/" target="_blank" rel="noreferrer">云端展示页 ↗</a>
+        <a class="ghost-btn" id="cloud-link" href="https://junjamrk.github.io/ai-ux-lab/" target="_blank" rel="noreferrer">永久链接 ↗</a>
         <button class="primary-btn" id="btn-publish" type="button">一键发布到 X</button>
       </div>
     </header>
 
     <div class="wb-body">
-      <!-- Left: Live Apple Showcase Preview / MP4 Video Audit -->
+      <!-- Left: Live Apple Showcase Preview / MP4 Video Audit / Topic Radar Pool -->
       <section class="preview-pane">
         <div class="preview-frame-shell">
           <div class="frame-bar">
-            <span id="frame-label">云端展示页本地预览（苹果极简风 · 改完对话即刻刷新）</span>
-            <div class="frame-bar-actions">
+            <span id="frame-label">云端展示页本地预览（苹果极简风 · 独立永久链接）</span>
+            <div class="frame-bar-actions" id="preview-actions">
               <button class="mini-btn" id="btn-reload-preview" type="button">刷新预览</button>
               <button class="mini-btn" id="btn-record" type="button">重新录制 MP4</button>
               <button class="mini-btn" id="btn-deploy" type="button">同步部署云端</button>
+            </div>
+            <div class="frame-bar-actions hidden" id="radar-actions">
+              <button class="mini-btn" id="btn-radar-github" type="button">扫 GitHub 上游</button>
+              <button class="mini-btn" id="btn-radar-refresh" type="button">刷新雷达</button>
             </div>
           </div>
 
@@ -463,13 +731,40 @@
             <video id="demo-video" controls playsinline preload="metadata"></video>
             <div class="video-meta" id="video-meta">等待加载视频信息...</div>
           </div>
+
+          <div class="radar-stage hidden" id="radar-stage">
+            <div class="radar-toolbar">
+              <div class="radar-meta-row">
+                <span id="radar-summary">等待读取选题雷达数据...</span>
+                <span id="radar-last-scan"></span>
+              </div>
+              <div class="radar-add-row">
+                <input class="radar-input" id="radar-url-input" type="url" placeholder="粘贴任意 X 交互 Demo 链接（如 https://x.com/.../status/...）丢进选题池" />
+                <button class="mini-btn accent" id="btn-radar-add" type="button">加入选题池</button>
+              </div>
+              <div class="radar-filters">
+                <div class="filter-pills">
+                  <button class="filter-pill active" data-rfilter="new" type="button">待选</button>
+                  <button class="filter-pill" data-rfilter="picked" type="button">已采纳</button>
+                  <button class="filter-pill" data-rfilter="all" type="button">全部</button>
+                </div>
+                <span style="font-size:11.5px;color:var(--ink-3);">每 3 小时自动巡检合入 · 按收藏赞比排序</span>
+              </div>
+            </div>
+            <div class="radar-list" id="radar-list"></div>
+          </div>
         </div>
       </section>
 
       <!-- Right: Copy & Zero-Risk Publishing Inspector -->
       <aside class="inspector-pane">
         <div class="status-banner" id="status-banner">
-          🛡️ <strong>零风控模式就绪</strong>：点右上角「一键发布到 X」后，后台自动补录最新视频、推送云端网页、把 MP4 放进剪贴板并打开 X 官方引用框——你只需按 <code>⌘V</code> 粘视频点 <strong>Post</strong>。
+          🛡️ <strong>零风控模式就绪</strong>：点右上角「一键发布到 X」后，后台自动补录最新视频、同步永久链接到云端、把 MP4 放进剪贴板并打开 X 官方引用框——你只需按 <code>⌘V</code> 粘视频点 <strong>Post</strong>。
+        </div>
+
+        <div class="permalink-bar">
+          <span class="permalink-url" id="permalink-text">https://junjamrk.github.io/ai-ux-lab/</span>
+          <button class="mini-btn" id="btn-copy-permalink" type="button">复制永久链接</button>
         </div>
 
         <div class="status-grid">
@@ -500,7 +795,7 @@
 
         <div class="field-block">
           <div class="field-head">
-            <span>首评 Reply 1（含公网链接 · 避开限流）</span>
+            <span>首评 Reply 1（含独立永久链接 · 避开限流）</span>
             <button class="mini-btn" id="btn-copy-reply1" type="button">复制首评</button>
           </div>
           <textarea id="input-reply1" rows="5"></textarea>
@@ -526,10 +821,37 @@
 
   <script>
     let state = null;
+    let radarData = null;
+    let radarFilter = 'new';
     let countdownSec = 0;
     let countdownInterval = null;
 
     const $ = (id) => document.getElementById(id);
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(n) {
+      if (!n) return '—';
+      if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+      return String(n);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '尚未扫描';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return iso;
+      }
+    }
 
     function toast(msg) {
       const el = $('toast');
@@ -560,7 +882,7 @@
               <span>Reply ${i + 2}</span>
               <button class="mini-btn" data-copy-extra="${i + 1}" type="button">复制</button>
             </div>
-            <textarea rows="4" data-extra-idx="${i + 1}">${text.replace(/</g, '&lt;')}</textarea>
+            <textarea rows="4" data-extra-idx="${i + 1}">${esc(text)}</textarea>
           </div>
         `
         )
@@ -599,12 +921,30 @@
       });
     }
 
-    async function loadState(preserveInputs = false) {
-      const res = await fetch('/api/state');
-      state = await res.json();
+    function applyState(nextState, preserveInputs = false) {
+      state = nextState;
 
+      // Populate Case Switcher
+      const sel = $('case-select');
+      const cases = state.cases || [];
+      sel.innerHTML = cases
+        .map((c) => `<option value="${esc(c.relDir)}">#${esc(c.caseId)} · ${esc(c.title)}</option>`)
+        .join('');
+      sel.value = state.activeCaseDir;
+
+      // Permalink + top bar link
       $('cloud-link').href = state.draft.liveUrl;
+      $('permalink-text').textContent = state.draft.liveUrl;
       $('main-tweet-label').textContent = `主推文案（零外链 · 自动引用 ${state.draft.quotedAuthor || ''}）`;
+
+      // Radar badge
+      const badge = $('radar-badge');
+      if (state.radarNewCount > 0) {
+        badge.textContent = String(state.radarNewCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
 
       if (!preserveInputs) {
         $('input-main').value = state.draft.mainTweet || '';
@@ -637,9 +977,138 @@
 
       if (v.exists) {
         const videoEl = $('demo-video');
-        const nextSrc = `/media/demo.mp4?t=${v.mtimeMs || Date.now()}`;
+        const nextSrc = `/media/demo.mp4?c=${encodeURIComponent(state.activeDirName)}&t=${v.mtimeMs || Date.now()}`;
         if (!videoEl.src.endsWith(nextSrc)) videoEl.src = nextSrc;
         $('video-meta').textContent = `${v.resolution} · ${v.duration || '--'}s · ${v.sizeMB} MB · H.264 yuv420p (X 原生规格)`;
+      }
+    }
+
+    async function loadState(preserveInputs = false) {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      applyState(data, preserveInputs);
+    }
+
+    async function loadRadar() {
+      const res = await fetch('/api/radar');
+      radarData = await res.json();
+      renderRadar();
+    }
+
+    function renderRadar() {
+      if (!radarData) return;
+      $('radar-summary').textContent = radarData.lastRunSummary || '选题雷达就绪';
+      $('radar-last-scan').textContent = radarData.lastScannedAt
+        ? `最近巡检：${fmtTime(radarData.lastScannedAt)}（累计 ${radarData.scanCount || 0} 次）`
+        : '尚未自动巡检';
+
+      const all = radarData.candidates || [];
+      const newCount = all.filter((c) => c.status === 'new').length;
+      const badge = $('radar-badge');
+      if (newCount > 0) {
+        badge.textContent = String(newCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const filtered = radarFilter === 'all' ? all : all.filter((c) => c.status === radarFilter);
+      const listEl = $('radar-list');
+
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div class="radar-empty">
+            当前分组暂无选题。<br/>
+            启用 3 小时自动雷达后，高收藏赞比新话题会自动出现在这里；你也可以直接在上方粘贴 X 链接或点「扫 GitHub 上游」。
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((c) => {
+          const ratio = c.metrics?.bookmarkToLikeRatio;
+          const ratioPct = typeof ratio === 'number' ? `${Math.round(ratio * 100)}% 收藏赞比` : '待验收藏赞比';
+          const ratioCls = typeof ratio === 'number' ? (ratio >= 0.8 ? 'hot' : ratio >= 0.45 ? 'good' : '') : '';
+          return `
+            <article class="radar-card ${c.status === 'archived' ? 'archived' : ''}" data-cid="${esc(c.id)}">
+              <div class="rc-top">
+                <div class="rc-author">
+                  <span>${esc(c.authorHandle)}</span>
+                  <span class="rc-tier">${esc(c.sourceTier || 'Radar')}</span>
+                  ${c.status === 'picked' ? '<span class="rc-tier" style="background:var(--green-soft);color:#15803d;">已采纳</span>' : ''}
+                </div>
+                <span class="rc-ratio ${ratioCls}">${esc(ratioPct)}</span>
+              </div>
+              <div class="rc-title">${esc(c.title)}</div>
+              ${c.summary ? `<div class="rc-summary">${esc(c.summary)}</div>` : ''}
+              ${c.upgradeAngle ? `<div class="rc-angle">💡 增深度切入：${esc(c.upgradeAngle)}</div>` : ''}
+              <div class="rc-footer">
+                <span class="rc-metrics">
+                  Views ${fmtNum(c.metrics?.views)} · Likes ${fmtNum(c.metrics?.likes)} · Bookmarks ${fmtNum(c.metrics?.bookmarks)} · ${fmtTime(c.discoveredAt)}
+                </span>
+                <div class="rc-actions">
+                  <a class="mini-btn" href="${esc(c.url)}" target="_blank" rel="noreferrer">原帖 ↗</a>
+                  <button class="mini-btn accent" data-act="prompt" data-url="${esc(c.url)}" type="button">复制指令给 AI</button>
+                  ${c.status !== 'picked' ? `<button class="mini-btn" data-act="pick" data-id="${esc(c.id)}" type="button">采纳</button>` : ''}
+                  ${c.status !== 'archived' ? `<button class="mini-btn" data-act="archive" data-id="${esc(c.id)}" type="button">跳过</button>` : `<button class="mini-btn" data-act="restore" data-id="${esc(c.id)}" type="button">恢复</button>`}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-act="prompt"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const prompt = `请按 ux-case-pipeline 复现并举一反三这个新话题（部署到独立永久路径并更新本地工作台）：${btn.dataset.url}`;
+          navigator.clipboard.writeText(prompt);
+          toast('已复制 AI 生产指令，直接粘贴发给对话即可开做');
+        });
+      });
+
+      const bindStatus = (act, nextStatus, msg) => {
+        listEl.querySelectorAll(`[data-act="${act}"]`).forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const res = await fetch('/api/radar/status', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: btn.dataset.id, status: nextStatus }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+              radarData = data.radar;
+              renderRadar();
+              toast(msg);
+            }
+          });
+        });
+      };
+      bindStatus('pick', 'picked', '已标记为采纳');
+      bindStatus('archive', 'archived', '已归档跳过');
+      bindStatus('restore', 'new', '已恢复为待选');
+    }
+
+    function setActiveLeftView(mode) {
+      ['view-web', 'view-video', 'view-radar'].forEach((id) => $(id).classList.remove('active'));
+      $('preview-iframe').classList.add('hidden');
+      $('video-stage').classList.add('hidden');
+      $('radar-stage').classList.add('hidden');
+      $('preview-actions').classList.toggle('hidden', mode === 'radar');
+      $('radar-actions').classList.toggle('hidden', mode !== 'radar');
+
+      if (mode === 'web') {
+        $('view-web').classList.add('active');
+        $('preview-iframe').classList.remove('hidden');
+        $('frame-label').textContent = '云端展示页本地预览（苹果极简风 · 独立永久链接）';
+      } else if (mode === 'video') {
+        $('view-video').classList.add('active');
+        $('video-stage').classList.remove('hidden');
+        $('frame-label').textContent = '已自动录制的 1080p 高清 X 上传成片审核';
+      } else {
+        $('view-radar').classList.add('active');
+        $('radar-stage').classList.remove('hidden');
+        $('frame-label').textContent = 'AI UX 选题雷达池（3 小时定时巡检 + 手动收藏）';
+        loadRadar();
       }
     }
 
@@ -650,7 +1119,7 @@
         if (countdownSec <= 0) {
           clearInterval(countdownInterval);
           $('timer-clock').textContent = '✅ 可以发首评了（点上方复制首评）';
-          toast('2 分钟已到，可以安全发出带公网链接的首评！');
+          toast('2 分钟已到，可以安全发出带永久链接的首评！');
           return;
         }
         const m = Math.floor(countdownSec / 60);
@@ -663,27 +1132,36 @@
     }
 
     function setBusy(busy, message = '') {
-      ['btn-publish', 'btn-record', 'btn-deploy'].forEach((id) => {
+      ['btn-publish', 'btn-record', 'btn-deploy', 'case-select'].forEach((id) => {
         $(id).disabled = busy;
       });
       if (busy && message) setBanner('working', `⏳ ${message}`);
     }
 
-    // View toggle
-    $('view-web').addEventListener('click', () => {
-      $('view-web').classList.add('active');
-      $('view-video').classList.remove('active');
-      $('preview-iframe').classList.remove('hidden');
-      $('video-stage').classList.add('hidden');
-      $('frame-label').textContent = '云端展示页本地预览（苹果极简风 · 改完对话即刻刷新）';
-    });
+    // Bindings
+    $('view-web').addEventListener('click', () => setActiveLeftView('web'));
+    $('view-video').addEventListener('click', () => setActiveLeftView('video'));
+    $('view-radar').addEventListener('click', () => setActiveLeftView('radar'));
 
-    $('view-video').addEventListener('click', () => {
-      $('view-video').classList.add('active');
-      $('view-web').classList.remove('active');
-      $('video-stage').classList.remove('hidden');
-      $('preview-iframe').classList.add('hidden');
-      $('frame-label').textContent = '已自动录制的 1080p 高清 X 上传成片审核';
+    $('case-select').addEventListener('change', async (e) => {
+      const nextDir = e.target.value;
+      setBusy(true, `正在切换到 ${nextDir}...`);
+      try {
+        const res = await fetch('/api/active-case', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ activeCaseDir: nextDir }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        applyState(data.state, false);
+        $('preview-iframe').src = `/preview/?r=${Date.now()}`;
+        setBanner('success', `✅ 已切换到 <strong>Case #${esc(data.state.draft.caseId)}</strong>（永久链接：<code>${esc(data.state.draft.liveUrl)}</code>）`);
+      } catch (err) {
+        setBanner('warn', `⚠️ 切换失败：${err.message}`);
+      } finally {
+        setBusy(false);
+      }
     });
 
     $('btn-reload-preview').addEventListener('click', () => {
@@ -692,13 +1170,18 @@
       toast('已刷新预览');
     });
 
+    $('btn-copy-permalink').addEventListener('click', () => {
+      navigator.clipboard.writeText($('permalink-text').textContent);
+      toast('已复制当前案例的永久链接');
+    });
+
     $('input-main').addEventListener('input', updateCharCount);
     $('input-main').addEventListener('blur', saveDraftSilent);
     $('input-reply1').addEventListener('blur', saveDraftSilent);
 
     $('btn-copy-reply1').addEventListener('click', () => {
       navigator.clipboard.writeText($('input-reply1').value);
-      toast('已复制首评（含公网链接）');
+      toast('已复制首评（含永久链接）');
     });
 
     $('btn-copy-mp4').addEventListener('click', async () => {
@@ -708,6 +1191,60 @@
       else toast(data.error || '复制失败');
     });
 
+    // Radar bindings
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        radarFilter = btn.dataset.rfilter;
+        renderRadar();
+      });
+    });
+
+    $('btn-radar-refresh').addEventListener('click', async () => {
+      await loadRadar();
+      toast('已刷新选题雷达');
+    });
+
+    $('btn-radar-add').addEventListener('click', async () => {
+      const input = $('radar-url-input');
+      const url = input.value.trim();
+      if (!url) return;
+      const res = await fetch('/api/radar/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        input.value = '';
+        radarData = data.radar;
+        renderRadar();
+        toast(data.added ? '已加入选题池' : data.skippedExistingCase ? '该链接已在已做案例中' : '链接已在选题池中');
+      } else {
+        toast(data.error || '添加失败');
+      }
+    });
+
+    $('btn-radar-github').addEventListener('click', async () => {
+      const btn = $('btn-radar-github');
+      btn.disabled = true;
+      btn.textContent = '扫描中...';
+      try {
+        const res = await fetch('/api/radar/scan-github', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        radarData = data.radar;
+        renderRadar();
+        toast(`Tier 2 扫描完成：新增 ${data.added} 条待选`);
+      } catch (e) {
+        toast(`扫描失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '扫 GitHub 上游';
+      }
+    });
+
     $('btn-record').addEventListener('click', async () => {
       setBusy(true, '正在后台无头录制最新苹果风 1080p MP4（约 25 秒）...');
       try {
@@ -715,7 +1252,7 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         await loadState(true);
-        $('view-video').click();
+        setActiveLeftView('video');
         setBanner('success', `✅ 录制完成：${data.video.resolution} · ${data.video.duration}s · ${data.video.sizeMB} MB，已在左侧加载预览。`);
       } catch (e) {
         setBanner('warn', `⚠️ 录制失败：${e.message}`);
@@ -725,14 +1262,14 @@
     });
 
     $('btn-deploy').addEventListener('click', async () => {
-      setBusy(true, '正在提交并推送云端展示页至 GitHub Pages...');
+      setBusy(true, '正在同步永久链接并推送云端展示页至 GitHub Pages...');
       try {
         await saveDraftSilent();
         const res = await fetch('/api/deploy', { method: 'POST' });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         await loadState(true);
-        setBanner('success', `✅ 已推送至 GitHub，云端展示页 <strong>${state.draft.liveUrl}</strong> 将在约 20 秒内自动更新。`);
+        setBanner('success', `✅ 已推送至 GitHub，永久链接 <strong>${esc(state.draft.liveUrl)}</strong> 将在约 20 秒内更新。`);
       } catch (e) {
         setBanner('warn', `⚠️ 部署失败：${e.message}`);
       } finally {
@@ -741,7 +1278,7 @@
     });
 
     $('btn-publish').addEventListener('click', async () => {
-      setBusy(true, '正在执行完整发布流水线：保存文案 → 检测补录视频 → 同步云端 → 复制 MP4 → 唤起 X 官方转发框...');
+      setBusy(true, '正在执行完整发布流水线：保存文案 → 检测补录视频 → 同步永久链接 → 复制 MP4 → 唤起 X 官方转发框...');
       try {
         const res = await fetch('/api/publish', {
           method: 'POST',
@@ -759,7 +1296,7 @@
         startReplyCountdown(120);
         setBanner(
           'success',
-          `✅ <strong>全部就绪（零风控）</strong>：<br>${data.stepsLog.map((s) => `• ${s}`).join('<br>')}<br>👉 切到刚弹出的 X 发帖框，按 <code>⌘V</code> 粘贴视频，直接点蓝色 <strong>Post</strong> 即可！`
+          `✅ <strong>全部就绪（零风控）</strong>：<br>${data.stepsLog.map((s) => `• ${esc(s)}`).join('<br>')}<br>👉 切到刚弹出的 X 发帖框，按 <code>⌘V</code> 粘贴视频，直接点蓝色 <strong>Post</strong> 即可！`
         );
       } catch (e) {
         setBanner('warn', `⚠️ 发布准备中断：${e.message}`);

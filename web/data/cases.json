@@ -2,6 +2,8 @@
   {
     "id": "001",
     "slug": "parallel-agent-run",
+    "caseDir": "cases/001-parallel-agent-run",
+    "liveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/001-parallel-agent-run/",
     "title": "多 Agent 并行研究可视化（Parallel Run Visualization）",
     "subtitle": "从 93% 收藏赞比的爆款概念视频，到修复 Fitts's Law 按钮漂移的生产级 Web 复现与 3 大跨场景举一反三",
     "stage": "published",
@@ -82,6 +84,8 @@
   {
     "id": "002",
     "slug": "non-conversational-ui",
+    "caseDir": "cases/002-non-conversational-ui",
+    "liveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/002-non-conversational-ui/",
     "title": "Non-Conversational UI — Inline Action Cards",
     "subtitle": "Sentence-as-Control inline payment & confirmation card with Safe Guard hold-to-pay + 3 variations",
     "stage": "published",

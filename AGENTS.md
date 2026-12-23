@@ -6,13 +6,15 @@
 
 - `data/seed-sources.json`：分级种子信息源（Tier 1 一线 Design Engineers / AI UX 创作者、Tier 2 上游开源策展库、Tier 3 反向信号雷达）。
 - `data/cases.json`：案例唯一结构化数据源，驱动 Web 实验室与文档索引。
+- `data/topic-radar.json`：本地选题雷达候选池（仅保留在本地，不发布到云端 `web/data/`），由每 3 小时定时雷达与工作台手动收藏写入。
 - `docs/DISCOVERY.md`：信息源发现、信号量化阈值（Bookmark:Like 收藏赞比、评论区痛点信号）与一手原帖强回溯规则。
 - `docs/QUALITY.md`：准入红线、负面排除清单与「降维打击 4 要素」验收标准。
 - `docs/TEARDOWN_FRAMEWORK.md`：5 层深度拆解标准模板（表面动效 → 状态机 → 认知心理学 → 生产工程坑 → 举一反三原语）。
 - `docs/DAILY_WORKFLOW.md`：每日 30 分钟冷启动采集 + 单案例 2 小时深度交付 SOP。
 - `.agents/skills/ux-case-pipeline/SKILL.md`：面向 AI Agent 的可执行 Skill——以后只要输入任意一条 X 原帖链接，即可按固定流程产出完整案例包。
 - `cases/<id>-<slug>/`：每个案例的深度文章（`TEARDOWN.md`）与双线社媒分发包（`X_THREAD.md`）。
-- `web/`：零依赖、可直接本地预览或一键部署 GitHub Pages / Vercel 的交互式 Web 复现实验室（含 1:1 复现 + X-Ray 状态机透视 + 原版/修复版对比 + 5 层拆解 + 3 个可交互举一反三原型 + 分发对比视图）。
+- `web/cases/<id>-<slug>/`：每个案例独立、永不失效的纯英文苹果极简云端展示页（公网永久链接 `https://junjamrk.github.io/ai-ux-lab/cases/<id>-<slug>/`），根路径 `web/` 通过 `node scripts/sync-pages.mjs` 自动镜像当前主推案例。
+- `workbench/` + `scripts/workbench-server.mjs`：仅运行在本地 `http://127.0.0.1:4310/` 的发布工作台（案例切换、网页预览、MP4 审核、选题雷达、一键零风控发布）。
 
 ## 2. 案例状态流转（5-Stage Pipeline）
 
@@ -29,8 +31,8 @@
 - **举一反三必须“能点能玩”**：禁止用三行文字敷衍“还可以用在电商/编程/金融”，必须把核心 UX 原语落成真实可交互的跨场景 Web 原型。
 - **本地运行**：
   ```bash
-  node scripts/serve.mjs
-  # 默认启动在 http://127.0.0.1:4180
+  npm run workbench
+  # 本地发布工作台运行在 http://127.0.0.1:4310
   ```
 
 ## 4. Agent 入口

@@ -36,7 +36,7 @@ Create `cases/<id>-<slug>/TEARDOWN.md` strictly covering all 5 layers from `docs
 
 ## Stage 3 — Interactive Web Reproduction Lab (`sourced` → `reproduced`)
 
-Implement inside `web/` (zero broken CDN dependencies, runs cleanly via `node scripts/serve.mjs`):
+Implement inside `web/cases/<id>-<slug>/` (permanent non-breaking URL `https://junjamrk.github.io/ai-ux-lab/cases/<id>-<slug>/`, using relative `./` imports only, zero broken CDN dependencies) and run `node scripts/sync-pages.mjs` so root `web/` mirrors the active case cleanly while old published case links never break:
 1. **1:1 Faithful Mode**: Reproduce exact visual hierarchy, states, timers, error/retry micro-states, collapsible branches (actually clickable to inspect sub-steps!), and streaming synthesis.
 2. **Original vs Production-Fixed A/B Toggle**: Let visitors directly *feel* the original UX bug (e.g., moving `Stop` button) vs the anchored production fix side-by-side.
 3. **Interactive Control Deck**: Replay, Pause/Step, Speed (`0.5x / 1x / 2x`), Inject Error/Retry, and **X-Ray State Machine Overlay** showing active FSM state, elapsed timing, and CSS/layout primitives live.

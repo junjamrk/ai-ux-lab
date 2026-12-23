@@ -1,6 +1,6 @@
 # Case #002 防风控双线分发包
 
-- **在线公网实验室**：https://junjamrk.github.io/ai-ux-lab/
+- **在线公网永久链接**：https://junjamrk.github.io/ai-ux-lab/cases/002-non-conversational-ui/
 - **GitHub 仓库**：https://github.com/junjamrk/ai-ux-lab
 - **自动录制高清 MP4**：`cases/002-non-conversational-ui/demo.mp4`
 - **引用原帖**：https://x.com/rakshaa_t/status/2129582928070144492
@@ -20,7 +20,7 @@
 ## Reply 1
 
 🔗 在线直接上手玩（复现 + Safe Guard + 3 个举一反三变体）：
-https://junjamrk.github.io/ai-ux-lab/
+https://junjamrk.github.io/ai-ux-lab/cases/002-non-conversational-ui/
 
 📦 开源仓库：
 https://github.com/junjamrk/ai-ux-lab

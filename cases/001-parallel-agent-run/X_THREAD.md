@@ -1,6 +1,6 @@
 # Case #001 防风控双线分发包（零外链主推 + 延迟首评链接 + 1080p MP4）
 
-- **在线公网实验室**：https://junjamrk.github.io/ai-ux-lab/
+- **在线公网永久链接**：https://junjamrk.github.io/ai-ux-lab/cases/001-parallel-agent-run/
 - **GitHub 开源仓库**：https://github.com/junjamrk/ai-ux-lab
 - **自动录制高清 MP4**：`cases/001-parallel-agent-run/demo.mp4`（1920×1080 / H.264 High / yuv420p / 30fps / faststart）
 - **一手引用原帖**：https://x.com/a1x45h/status/2131767029338366428
@@ -30,7 +30,7 @@
 ## Reply 1 / 5 · 首评放公网链接（主推发出 1–3 分钟后回复）
 
 🔗 在线可交互复现实验室（点开直接玩）：
-https://junjamrk.github.io/ai-ux-lab/
+https://junjamrk.github.io/ai-ux-lab/cases/001-parallel-agent-run/
 
 📦 完整源码 + 5 层深度拆解 + 可复用 Agent Skill：
 https://github.com/junjamrk/ai-ux-lab

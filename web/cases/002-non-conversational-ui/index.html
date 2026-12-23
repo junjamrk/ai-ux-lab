@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI UX Lab — Non-Conversational UI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal Apple Top Bar: Logo + Name + Two Views Only -->
+    <header class="apple-nav">
+      <div class="apple-nav-inner">
+        <div class="brand-lockup">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect width="24" height="24" rx="6.5" fill="#1d1d1f"/>
+              <circle cx="8.5" cy="8.5" r="2.2" fill="#ffffff"/>
+              <circle cx="15.5" cy="8.5" r="2.2" fill="#0071e3"/>
+              <circle cx="8.5" cy="15.5" r="2.2" fill="#ffffff" fill-opacity="0.4"/>
+              <circle cx="15.5" cy="15.5" r="2.2" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="brand-name">AI UX Lab</span>
+        </div>
+
+        <nav class="nav-segmented" role="tablist" aria-label="View switcher">
+          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">Reproduction</button>
+          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations">Variations</button>
+        </nav>
+
+        <div class="nav-spacer" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
+      <section class="tab-panel active" id="panel-lab" role="tabpanel">
+        <div class="center-stage">
+          <div class="agent-canvas" id="repro-root">
+            <!-- Agent Header -->
+            <div class="agent-meta">
+              <span class="agent-orb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="7.5" fill="#1d1d1f"/>
+                  <circle cx="8" cy="4.6" r="0.9" fill="#ffffff"/>
+                  <circle cx="8" cy="8" r="0.9" fill="#ffffff"/>
+                  <circle cx="8" cy="11.4" r="0.9" fill="#ffffff"/>
+                  <circle cx="4.8" cy="6.3" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
+                  <circle cx="11.2" cy="6.3" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
+                  <circle cx="4.8" cy="9.7" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
+                  <circle cx="11.2" cy="9.7" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
+                </svg>
+              </span>
+              <span class="agent-name">Your agent</span>
+            </div>
+
+            <p class="agent-prompt" id="repro-prompt">
+              Which card should it come from? I picked the one you used last time.
+            </p>
+
+            <!-- Tactile Non-Conversational Action Card -->
+            <div class="action-card" id="pay-card">
+              <div class="madlibs-sentence">
+                <span class="ml-muted">Pay</span>
+                <span class="ml-strong">Verizon</span>
+                <span class="ml-strong mono">$84.20</span>
+                <span class="ml-muted">from</span>
+                <span class="token-wrap">
+                  <button class="inline-token" id="card-token-btn" type="button" aria-expanded="false">
+                    <span class="card-glyph" id="card-glyph" aria-hidden="true">
+                      <svg width="14" height="11" viewBox="0 0 16 12" fill="none">
+                        <rect x="0.75" y="0.75" width="14.5" height="10.5" rx="2.2" stroke="currentColor" stroke-width="1.3"/>
+                        <path d="M1 4.2h14" stroke="currentColor" stroke-width="1.3"/>
+                      </svg>
+                    </span>
+                    <span id="card-token-label">Amex 1009</span>
+                  </button>
+                  <div class="token-popover hidden" id="card-popover" role="listbox" aria-label="Select payment card">
+                    <button class="pop-item active" data-card="Amex 1009" data-short="Amex" type="button">
+                      <span>Amex 1009</span><small>Last used</small>
+                    </button>
+                    <button class="pop-item" data-card="Apple Card 4412" data-short="Apple Card" type="button">
+                      <span>Apple Card 4412</span><small>2% cash</small>
+                    </button>
+                    <button class="pop-item" data-card="Chase 8821" data-short="Chase" type="button">
+                      <span>Chase 8821</span><small>Auto-pay</small>
+                    </button>
+                  </div>
+                </span><span class="ml-strong">.</span>
+              </div>
+
+              <!-- Action Row -->
+              <div class="action-row" id="pay-action-row">
+                <button class="pill-secondary" id="btn-not-now" type="button">Not now</button>
+                <button class="pill-primary" id="btn-pay" type="button">
+                  <span class="hold-fill" id="pay-hold-fill"></span>
+                  <span class="pill-label" id="btn-pay-label">Pay $84.20</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Quiet Ask Bar (shows chat is secondary) -->
+            <div class="bottom-slot">
+              <div class="quiet-composer" aria-hidden="true">
+                <span class="qc-plus">+</span>
+                <span class="qc-placeholder">Ask your agent</span>
+                <span class="qc-mic">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                    <rect x="5.5" y="2" width="5" height="8" rx="2.5" stroke="currentColor" stroke-width="1.3"/>
+                    <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimal Floating Apple Dock -->
+          <div class="floating-dock" role="toolbar" aria-label="Controls">
+            <div class="mini-seg" role="group" aria-label="Safety mode">
+              <button class="mini-seg-btn active" id="btn-mode-original" data-mode="original" type="button">Original</button>
+              <button class="mini-seg-btn" id="btn-mode-safe" data-mode="safe" type="button">Safe Guard</button>
+            </div>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="ctrl-reset" type="button">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: VARIATIONS ==================== -->
+      <section class="tab-panel" id="panel-variations" role="tabpanel">
+        <div class="center-stage">
+          <div class="variation-pills" role="tablist" aria-label="Variations">
+            <button class="var-pill active" data-extrap="meeting" type="button">Meeting Pulse</button>
+            <button class="var-pill" data-extrap="deploy" type="button">Deploy Guard</button>
+            <button class="var-pill" data-extrap="flight" type="button">Flight Rebook</button>
+          </div>
+
+          <div id="extrap-canvas" class="extrap-slot"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * AI UX Lab — Official X API v2 Safe Publisher (Optional Full-Auto Mode)
- * Reads editable copy & metadata from cases/001-parallel-agent-run/draft.json.
+ * Reads editable copy & metadata dynamically from cases/active.json.
  */
 
 import fs from 'node:fs';
@@ -12,7 +12,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
-const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'cases/001-parallel-agent-run/draft.json'), 'utf8'));
+const activeCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'cases/active.json'), 'utf8'));
+const draft = JSON.parse(fs.readFileSync(path.join(ROOT, activeCfg.activeCaseDir, 'draft.json'), 'utf8'));
 const execute = process.argv.includes('--execute');
 const videoPath = path.join(ROOT, draft.demoVideoRelPath);
 const quotedTweetId = draft.quotedTweetUrl.split('/').pop();

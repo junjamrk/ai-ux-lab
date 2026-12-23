@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI UX Lab — Parallel Run</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal Apple Top Bar: Logo + Name + Two Views Only -->
+    <header class="apple-nav">
+      <div class="apple-nav-inner">
+        <div class="brand-lockup">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect width="24" height="24" rx="6.5" fill="#1d1d1f"/>
+              <circle cx="8.5" cy="8.5" r="2.2" fill="#ffffff"/>
+              <circle cx="15.5" cy="8.5" r="2.2" fill="#0071e3"/>
+              <circle cx="8.5" cy="15.5" r="2.2" fill="#ffffff" fill-opacity="0.4"/>
+              <circle cx="15.5" cy="15.5" r="2.2" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="brand-name">AI UX Lab</span>
+        </div>
+
+        <nav class="nav-segmented" role="tablist" aria-label="View switcher">
+          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">Reproduction</button>
+          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations">Variations</button>
+        </nav>
+
+        <div class="nav-spacer" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
+      <section class="tab-panel active" id="panel-lab" role="tabpanel">
+        <div class="center-stage">
+          <!-- Optional X-Ray Strip -->
+          <div class="xray-strip hidden" id="xray-banner">
+            <span class="xray-badge" id="xray-state-name">PLANNING</span>
+            <div class="xray-nodes">
+              <span class="fsm-step" data-fsm="planning">Planning</span>
+              <span class="fsm-sep">›</span>
+              <span class="fsm-step" data-fsm="fanout">Fan-Out</span>
+              <span class="fsm-sep">›</span>
+              <span class="fsm-step" data-fsm="retry">Self-Heal</span>
+              <span class="fsm-sep">›</span>
+              <span class="fsm-step" data-fsm="collapse">Collapse</span>
+              <span class="fsm-sep">›</span>
+              <span class="fsm-step" data-fsm="writing">Stream</span>
+              <span class="fsm-sep">›</span>
+              <span class="fsm-step" data-fsm="done">Done</span>
+            </div>
+          </div>
+
+          <!-- Parallel Run Card -->
+          <div class="run-outer-card" id="run-outer-card">
+            <div class="run-header">
+              <div class="run-header-left">
+                <div class="run-app-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                    <path d="M3.5 2.5h6l3 3v8a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" stroke="white" stroke-width="1.35" stroke-linejoin="round"/>
+                    <circle cx="7.4" cy="8.6" r="1.9" stroke="white" stroke-width="1.3"/>
+                    <path d="m8.9 10.1 1.4 1.4" stroke="white" stroke-width="1.3" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="run-title">Research run</div>
+                  <div class="run-subtitle">3 agents in parallel</div>
+                </div>
+              </div>
+
+              <div class="run-header-right">
+                <div class="status-pill" id="run-status-pill">
+                  <span class="status-dot"></span>
+                  <span id="run-status-text">Planning</span>
+                </div>
+                <button class="run-action-btn hidden" id="run-btn-anchored" type="button">Stop</button>
+              </div>
+            </div>
+
+            <div class="run-inner-card">
+              <div class="query-row">
+                <span class="query-bullet">•</span>
+                <span>Which e-bike under $2,000 suits a 15 km hilly commute?</span>
+              </div>
+
+              <div class="root-step-row">
+                <span class="step-icon-slot" id="root-step-icon"><span class="ring-spinner"></span></span>
+                <span class="root-step-label" id="root-step-label">Planning tasks</span>
+              </div>
+
+              <div class="collapse-grid" id="branches-collapse">
+                <div class="collapse-inner">
+                  <div class="branch-tree" id="branch-tree"></div>
+                </div>
+              </div>
+
+              <div class="collapse-grid" id="answer-collapse">
+                <div class="collapse-inner">
+                  <div class="answer-section">
+                    <div class="answer-header-row">
+                      <span class="step-icon-slot" id="answer-icon-slot"><span class="ring-spinner"></span></span>
+                      <span class="answer-header-label" id="answer-header-label">Writing answer</span>
+                    </div>
+                    <div class="answer-body">
+                      <p class="answer-lead" id="answer-lead"></p>
+                      <ol class="answer-points" id="answer-points"></ol>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="run-footer">
+              <div class="footer-metrics">
+                <span>Time <strong id="metric-time">0.0s</strong></span>
+                <span class="f-sep">·</span>
+                <span>Sources <strong id="metric-sources">0</strong></span>
+                <span class="f-sep">·</span>
+                <span>Tokens <strong id="metric-tokens">0</strong></span>
+              </div>
+              <button class="run-action-btn" id="run-btn-footer" type="button">Stop</button>
+            </div>
+          </div>
+
+          <!-- Minimal Floating Dock -->
+          <div class="floating-dock" role="toolbar" aria-label="Controls">
+            <div class="mini-seg" role="group" aria-label="Layout mode">
+              <button class="mini-seg-btn active" id="btn-mode-original" data-mode="original" type="button">Original</button>
+              <button class="mini-seg-btn" id="btn-mode-fixed" data-mode="fixed" type="button">Fixed</button>
+            </div>
+            <span class="drift-chip" id="drift-pill">0px</span>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="ctrl-replay" type="button">Replay</button>
+            <button class="dock-btn" id="ctrl-pause" type="button">Pause</button>
+            <button class="dock-btn mono" id="ctrl-speed" type="button">1.0x</button>
+            <button class="dock-btn toggle" id="btn-xray" type="button">X-Ray</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: VARIATIONS ==================== -->
+      <section class="tab-panel" id="panel-variations" role="tabpanel">
+        <div class="center-stage">
+          <div class="variation-pills" role="tablist" aria-label="Variations">
+            <button class="var-pill active" data-extrap="code-review" type="button">PR Guard</button>
+            <button class="var-pill" data-extrap="due-diligence" type="button">Due Diligence</button>
+            <button class="var-pill" data-extrap="swarm-12" type="button">12-Agent Swarm</button>
+          </div>
+
+          <div id="extrap-canvas" class="extrap-slot"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
