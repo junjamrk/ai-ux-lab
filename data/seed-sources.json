@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-23",
+  "targetFollowingCap": 300,
+  "signalThresholds": {
+    "minBookmarkToLikeRatio": 0.45,
+    "breakoutBookmarkToLikeRatio": 0.8,
+    "minNativeVideoFaves": 100
+  },
+  "tier1_creators": [
+    {
+      "handle": "@a1x45h",
+      "name": "Akash Dey",
+      "affiliation": "calcutta.studio",
+      "focus": ["AI Agent UX", "B2B/Enterprise Product Design", "Parallel Run Visualizations"],
+      "whyFollow": "Case #001 原作者；高保真 B2B & AI 产品状态可视化，收藏赞比达 0.93",
+      "profileUrl": "https://x.com/a1x45h"
+    },
+    {
+      "handle": "@Designer_Elo",
+      "name": "Elo",
+      "affiliation": "designerelo.com",
+      "focus": ["Micro-interactions", "UI Motion", "Conversion-driven Product Design"],
+      "whyFollow": "高完成度界面微动效与流畅状态切换，高频被海外与中文策展人引用",
+      "profileUrl": "https://x.com/Designer_Elo"
+    },
+    {
+      "handle": "@raunofreiberg",
+      "name": "Rauno Freiberg",
+      "affiliation": "Design Engineer (ex-Vercel)",
+      "focus": ["Physics-based UI", "Interaction Design", "Design Engineering"],
+      "whyFollow": "现代 Web Design Engineering 标杆，弹簧物理、Tooltip 与极细腻布局过渡教科书",
+      "profileUrl": "https://x.com/raunofreiberg"
+    },
+    {
+      "handle": "@emilkowalski_",
+      "name": "Emil Kowalski",
+      "affiliation": "Design Engineer (Sonner / Vaul, ex-Linear & Vercel)",
+      "focus": ["Animation Restraint", "React Component Craft", "Motion Engineering"],
+      "whyFollow": "不仅发丝滑 Demo，还深度剖析“为什么这样动”和“何时不该加动画”，自带源码",
+      "profileUrl": "https://x.com/emilkowalski_"
+    },
+    {
+      "handle": "@jakubkrehel",
+      "name": "Jakub Krehel",
+      "affiliation": "Design Engineer",
+      "focus": ["Web UI Craft", "Interactive Prototypes", "Interface Architecture"],
+      "whyFollow": "极高审美与工程落地结合的前端交互实验",
+      "profileUrl": "https://x.com/jakubkrehel"
+    },
+    {
+      "handle": "@benji_xyz",
+      "name": "Benji Taylor",
+      "affiliation": "Design Engineer",
+      "focus": ["Spatial UI", "OS-level Micro-interactions", "Interface Explorations"],
+      "whyFollow": "常探索超越传统 Web 范式的空间交互与系统级微动效",
+      "profileUrl": "https://x.com/benji_xyz"
+    },
+    {
+      "handle": "@pacocoursey",
+      "name": "Paco Coursey",
+      "affiliation": "Design Engineer (ex-Vercel)",
+      "focus": ["Keyboard-first UX", "Design Systems", "UI Polish"],
+      "whyFollow": "键盘驱动交互、极简设计系统与高频效率组件标杆",
+      "profileUrl": "https://x.com/pacocoursey"
+    },
+    {
+      "handle": "@radiofun8",
+      "name": "Minsang Choi",
+      "affiliation": "Meta Designer",
+      "focus": ["Reverse-engineered Native UI", "Fluid Physics Shaders", "Interactive Code Demos"],
+      "whyFollow": "擅长逆向复现顶级原生交互与物理效果并放出代码演示",
+      "profileUrl": "https://x.com/radiofun8"
+    },
+    {
+      "handle": "@Ryan__Stephen",
+      "name": "Ryan Stephen",
+      "affiliation": "Experimental UI Designer",
+      "focus": ["Gesture-driven Prototypes", "Playful Spatial UI"],
+      "whyFollow": "反常规布局与手势交互实验，非常适合作为举一反三灵感源",
+      "profileUrl": "https://x.com/Ryan__Stephen"
+    },
+    {
+      "handle": "@shadcn",
+      "name": "shadcn",
+      "affiliation": "shadcn/ui",
+      "focus": ["Composable Component Architecture", "Accessible UI Primitives"],
+      "whyFollow": "现代 AI 产品组件原语与可复用代码范式核心风向标",
+      "profileUrl": "https://x.com/shadcn"
+    }
+  ],
+  "tier2_upstream_curators": [
+    {
+      "name": "guanmo-ai/awesome-ai-motion",
+      "url": "https://github.com/guanmo-ai/awesome-ai-motion",
+      "howToUse": "每周扫 data/cases.json 与 THIRD_PARTY.md，直接提取海外原作者 Handle 与原帖链接，穿透回溯一手源"
+    },
+    {
+      "name": "guanmo-ai/ui-moments",
+      "url": "https://github.com/guanmo-ai/ui-moments",
+      "howToUse": "参考交互控件分类与 CREDITS.md，识别高复用度 UI 交互范式"
+    },
+    {
+      "name": "guanmo-ai/design-style",
+      "url": "https://github.com/guanmo-ai/design-style",
+      "howToUse": "参考视觉风格规则与 Design Tokens 的代码化沉淀方法"
+    },
+    {
+      "name": "opus-video-prompts",
+      "url": "https://github.com/joeseesun/opus-video-prompts",
+      "howToUse": "追踪 AI 代码驱动动效与 Prompt 工程的新趋势线索"
+    }
+  ],
+  "tier3_x_search_queries": [
+    {
+      "label": "AI Agent & Generative UI High-Bookmark Demos",
+      "query": "(\"parallel run\" OR \"agent UI\" OR \"multi-agent\" OR \"generative UI\") filter:native_video min_faves:120 -filter:retweets"
+    },
+    {
+      "label": "Design Engineering Micro-interactions",
+      "query": "(\"design engineering\" OR \"micro-interaction\" OR \"spring physics\" OR \"layout transition\") filter:native_video min_faves:100 -filter:retweets"
+    },
+    {
+      "label": "Streaming & Tool-Use UX Patterns",
+      "query": "(\"streaming UI\" OR \"tool call UI\" OR \"thinking UI\" OR \"research run\") filter:videos min_faves:80 -filter:retweets"
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI UX Lab · Case #001 — 多 Agent 并行研究交互复现与举一反三实验室</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%230f172a'/><rect x='9' y='9' width='4.5' height='4.5' rx='1' fill='%232563eb'/><rect x='2.5' y='2.5' width='4.5' height='4.5' rx='1' fill='white'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top Architectural Studio Header -->
+    <header class="studio-header">
+      <div class="studio-header-inner">
+        <div class="brand-cluster">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" fill="currentColor" />
+              <rect x="9.5" y="1.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+              <rect x="1.5" y="9.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+              <rect x="9.5" y="9.5" width="5" height="5" rx="1.2" fill="#2563EB" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <span class="brand-name">AI UX Lab</span>
+              <span class="badge-case">CASE #001</span>
+              <span class="badge-status">Published Benchmark</span>
+            </div>
+            <p class="brand-sub">一手溯源 · 5 层深度拆解 · 1:1 可交互 Web 复现 · 生产排雷 · 3 大跨场景举一反三</p>
+          </div>
+        </div>
+
+        <nav class="studio-tabs" role="tablist" aria-label="实验室模块切换">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="lab">
+            <span class="tab-idx">01</span> 1:1 复现实验室
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="teardown">
+            <span class="tab-idx">02</span> 5 层深度拆解
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="extrapolations">
+            <span class="tab-idx">03</span> 举一反三（3 原型）
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="distribution">
+            <span class="tab-idx">04</span> 策略与分发包
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Case Telemetry Ribbon -->
+    <section class="case-ribbon">
+      <div class="case-ribbon-inner">
+        <div class="ribbon-title-block">
+          <h1>多 Agent 并行研究可视化 <span class="en-sub">Parallel Run Visualization</span></h1>
+          <p class="ribbon-primitive">
+            <span class="primitive-label">核心 UX 原语</span>
+            <code>Parallel Fan-Out → Scannable Micro-Telemetry &amp; Self-Healing → Collapsible Convergence</code>
+          </p>
+        </div>
+        <div class="ribbon-metrics">
+          <div class="metric-chip">
+            <span class="metric-k">一手原帖</span>
+            <a class="metric-v link" href="https://x.com/a1x45h/status/2131767029338366428" target="_blank" rel="noreferrer">@a1x45h (Akash)</a>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-k">原帖收藏赞比</span>
+            <span class="metric-v accent">93% <small>(1,122 / 1,206)</small></span>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-k">对标转发</span>
+            <a class="metric-v link" href="https://x.com/guanmo_ai/status/2135564550095142988" target="_blank" rel="noreferrer">@guanmo_ai (95%)</a>
+          </div>
+          <div class="metric-chip highlight-warn">
+            <span class="metric-k">发现生产缺陷</span>
+            <span class="metric-v warn">3 项可验证排雷</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Viewport -->
+    <main class="studio-main">
+      <!-- ==================== TAB 1: 1:1 REPRODUCTION LAB ==================== -->
+      <section class="tab-panel active" id="panel-lab" role="tabpanel">
+        <div class="lab-grid">
+          <!-- Left: Interactive Stage -->
+          <div class="stage-column">
+            <div class="stage-toolbar">
+              <div class="mode-segmented" role="group" aria-label="原版与生产修复版对比切换">
+                <button class="seg-btn active" id="btn-mode-original" data-mode="original">
+                  <span class="seg-dot orig"></span>
+                  原版复现 <small>Moving Stop</small>
+                </button>
+                <button class="seg-btn" id="btn-mode-fixed" data-mode="fixed">
+                  <span class="seg-dot fix"></span>
+                  生产修复版 <small>Anchored Stop</small>
+                </button>
+              </div>
+
+              <div class="drift-pill" id="drift-pill" title="实时监测 Stop 按钮相对初始位置的纵向位移">
+                <span class="drift-label">Stop 按钮纵向漂移</span>
+                <span class="drift-value" id="drift-value">0 px</span>
+              </div>
+            </div>
+
+            <!-- Interactive White Canvas -->
+            <div class="canvas-stage" id="lab-canvas">
+              <!-- Live X-Ray Banner (visible when X-Ray enabled) -->
+              <div class="xray-banner hidden" id="xray-banner">
+                <div class="xray-head">
+                  <span class="xray-tag">X-RAY FSM</span>
+                  <span class="xray-state-name" id="xray-state-name">IDLE</span>
+                  <span class="xray-hint" id="xray-hint">等待触发并行任务调度</span>
+                </div>
+                <div class="xray-track" id="xray-track">
+                  <span class="fsm-node" data-fsm="planning">1. Planning</span>
+                  <span class="fsm-arrow">→</span>
+                  <span class="fsm-node" data-fsm="fanout">2. Fan-Out</span>
+                  <span class="fsm-arrow">→</span>
+                  <span class="fsm-node" data-fsm="retry">3. Self-Heal</span>
+                  <span class="fsm-arrow">→</span>
+                  <span class="fsm-node" data-fsm="collapse">4. Collapse</span>
+                  <span class="fsm-arrow">→</span>
+                  <span class="fsm-node" data-fsm="writing">5. Stream</span>
+                  <span class="fsm-arrow">→</span>
+                  <span class="fsm-node" data-fsm="done">6. Done</span>
+                </div>
+              </div>
+
+              <!-- Faithful Reproduction Card -->
+              <div class="run-outer-card" id="run-outer-card">
+                <!-- Card Header -->
+                <div class="run-header">
+                  <div class="run-header-left">
+                    <div class="run-app-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M3.5 2.5h6l3 3v8a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" stroke="white" stroke-width="1.35" stroke-linejoin="round"/>
+                        <circle cx="7.4" cy="8.6" r="1.9" stroke="white" stroke-width="1.3"/>
+                        <path d="m8.9 10.1 1.4 1.4" stroke="white" stroke-width="1.3" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                    <div class="run-title-stack">
+                      <div class="run-title">Research run</div>
+                      <div class="run-subtitle">3 agents in parallel</div>
+                    </div>
+                  </div>
+
+                  <div class="run-header-right">
+                    <div class="status-pill" id="run-status-pill">
+                      <span class="status-dot"></span>
+                      <span id="run-status-text">Planning</span>
+                    </div>
+                    <!-- Fixed-Mode Anchored Action Button -->
+                    <button class="run-action-btn anchored-btn hidden" id="run-btn-anchored" type="button">
+                      Stop
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Inner White Sub-Card -->
+                <div class="run-inner-card" id="run-inner-card">
+                  <!-- Query Row -->
+                  <div class="query-row">
+                    <span class="query-bullet">•</span>
+                    <span class="query-text">Which e-bike under $2,000 suits a 15 km hilly commute?</span>
+                  </div>
+
+                  <!-- Tree Root Node -->
+                  <div class="root-step-row" id="root-step-row">
+                    <span class="step-icon-slot" id="root-step-icon">
+                      <span class="ring-spinner"></span>
+                    </span>
+                    <span class="root-step-label" id="root-step-label">Planning tasks</span>
+                  </div>
+
+                  <!-- Parallel Tree Container (CSS Grid 0fr -> 1fr) -->
+                  <div class="collapse-grid" id="branches-collapse">
+                    <div class="collapse-inner">
+                      <div class="branch-tree" id="branch-tree">
+                        <!-- Dynamically populated by app.js for crisp state control -->
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Answer Synthesis Section -->
+                  <div class="collapse-grid" id="answer-collapse">
+                    <div class="collapse-inner">
+                      <div class="answer-section">
+                        <div class="answer-header-row">
+                          <span class="step-icon-slot" id="answer-icon-slot">
+                            <span class="ring-spinner"></span>
+                          </span>
+                          <span class="answer-header-label" id="answer-header-label">Writing answer</span>
+                        </div>
+                        <div class="answer-body" id="answer-body">
+                          <p class="answer-lead" id="answer-lead"></p>
+                          <ol class="answer-points" id="answer-points"></ol>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer Telemetry Bar -->
+                <div class="run-footer" id="run-footer">
+                  <div class="footer-metrics">
+                    <span class="f-metric">Time <strong id="metric-time">0.0s</strong></span>
+                    <span class="f-sep">|</span>
+                    <span class="f-metric">Sources <strong id="metric-sources">0</strong></span>
+                    <span class="f-sep">|</span>
+                    <span class="f-metric">Tokens <strong id="metric-tokens">0</strong></span>
+                  </div>
+                  <!-- Original-Mode Footer Action Button (jumps as height changes!) -->
+                  <button class="run-action-btn footer-btn" id="run-btn-footer" type="button">
+                    Stop
+                  </button>
+                </div>
+              </div>
+
+              <!-- Subtle Hint Bar under Card -->
+              <div class="stage-caption" id="stage-caption">
+                提示：分支完成后可直接点击 <code>&gt;</code> 展开查看隐藏子步骤与来源（补全原视频不可交互盲区）。切换到「生产修复版」可对比 <code>Stop</code> 按钮 0px 零漂移体验。
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Studio Control Deck -->
+          <aside class="control-column">
+            <div class="deck-card">
+              <div class="deck-title-row">
+                <h3>播放与实验控制台</h3>
+                <span class="deck-pill" id="deck-phase-badge">Running</span>
+              </div>
+
+              <div class="playback-row">
+                <button class="ctrl-btn primary" id="ctrl-replay" type="button">↻ 重播全流程</button>
+                <button class="ctrl-btn" id="ctrl-pause" type="button">⏸ 暂停</button>
+                <button class="ctrl-btn" id="ctrl-step" type="button">⏭ 单步</button>
+              </div>
+
+              <div class="deck-group">
+                <div class="deck-label-row">
+                  <span>播放倍速</span>
+                  <span class="mono-val" id="speed-display">1.0x</span>
+                </div>
+                <div class="speed-pills" id="speed-pills">
+                  <button class="pill-choice" data-speed="0.5" type="button">0.5x</button>
+                  <button class="pill-choice active" data-speed="1" type="button">1.0x</button>
+                  <button class="pill-choice" data-speed="1.5" type="button">1.5x</button>
+                  <button class="pill-choice" data-speed="2" type="button">2.0x</button>
+                </div>
+              </div>
+
+              <div class="deck-group toggles-group">
+                <label class="toggle-row">
+                  <span>
+                    <strong>X-Ray 状态机透视</strong>
+                    <small>实时显示 6 态 FSM 流转与布局原语</small>
+                  </span>
+                  <input type="checkbox" id="toggle-xray" />
+                </label>
+
+                <label class="toggle-row">
+                  <span>
+                    <strong>模拟 2.8s 限流重试</strong>
+                    <small>还原原版 Branch 2 的 <code>! Rate limited</code> 自愈体验</small>
+                  </span>
+                  <input type="checkbox" id="toggle-ratelimit" checked />
+                </label>
+              </div>
+
+              <div class="deck-group">
+                <div class="deck-label-row">
+                  <span>分支入场交错 (Stagger)</span>
+                  <span class="mono-val" id="val-stagger">90 ms</span>
+                </div>
+                <input type="range" id="slider-stagger" min="0" max="240" step="10" value="90" />
+
+                <div class="deck-label-row" style="margin-top: 12px;">
+                  <span>折叠过渡时长 (Collapse)</span>
+                  <span class="mono-val" id="val-collapse">280 ms</span>
+                </div>
+                <input type="range" id="slider-collapse" min="100" max="600" step="20" value="280" />
+              </div>
+            </div>
+
+            <!-- Critique & Gap Proof Card -->
+            <div class="deck-card critique-card">
+              <div class="deck-title-row">
+                <h3>真实评论区痛点证据</h3>
+                <span class="deck-pill warn">降维切入点</span>
+              </div>
+              <ul class="critique-list">
+                <li>
+                  <span class="critique-who">@alepouna（原帖高赞吐槽）</span>
+                  <p>“the stop button that hates you: (nice design but not good UX)”</p>
+                </li>
+                <li>
+                  <span class="critique-who">@jen_celeus（@guanmo_ai 评论区）</span>
+                  <p>“你是说一个交互按钮都会一直变位置的设计么。。。”</p>
+                </li>
+                <li>
+                  <span class="critique-who">@dianzimuyu &amp; @jing_mao43073</span>
+                  <p>“得自己动手点一遍，看它到底干了啥” / “倒是给链接啊”</p>
+                </li>
+              </ul>
+              <div class="critique-foot">
+                本实验室直接把 <strong>Stop 漂移监测</strong>、<strong>生产固定顶栏修复</strong> 和 <strong>可展开溯源</strong> 全部做进了交互里。
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 5-LAYER DEEP TEARDOWN ==================== -->
+      <section class="tab-panel" id="panel-teardown" role="tabpanel">
+        <div class="teardown-layout" id="teardown-content">
+          <!-- Populated cleanly from structured teardown data in app.js -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 3 INTERACTIVE EXTRAPOLATIONS ==================== -->
+      <section class="tab-panel" id="panel-extrapolations" role="tabpanel">
+        <div class="extrap-header-bar">
+          <div>
+            <h2>深度举一反三：同一个 UX 原语，攻克原版 3 大生产盲区</h2>
+            <p>拒绝“还可以用在编程/金融”的空泛文字——下方 3 个原型全部可点击运行，分别解决 <strong>局部失败人工介入</strong>、<strong>多源证据冲突裁决</strong> 与 <strong>高并发防高度爆炸</strong>。</p>
+          </div>
+          <div class="extrap-switcher" role="tablist" aria-label="举一反三原型切换">
+            <button class="extrap-tab active" data-extrap="code-review" type="button">
+              <span class="extrap-badge">变体 A</span>
+              <strong>PR 并行审查 + 内联热修复</strong>
+              <small>攻克局部失败 &amp; HITL</small>
+            </button>
+            <button class="extrap-tab" data-extrap="due-diligence" type="button">
+              <span class="extrap-badge">变体 B</span>
+              <strong>商业尽调冲突裁决流</strong>
+              <small>攻克多源结论打架</small>
+            </button>
+            <button class="extrap-tab" data-extrap="swarm-12" type="button">
+              <span class="extrap-badge">变体 C</span>
+              <strong>12-Agent 集群调度视图</strong>
+              <small>攻克高并发高度爆炸</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="extrap-stage-grid">
+          <div class="extrap-canvas-wrap" id="extrap-canvas">
+            <!-- Active live prototype rendered here -->
+          </div>
+          <aside class="extrap-notes-card" id="extrap-notes">
+            <!-- Architectural notes for active extrapolation -->
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: STRATEGY & DISTRIBUTION PACK ==================== -->
+      <section class="tab-panel" id="panel-distribution" role="tabpanel">
+        <div class="dist-layout" id="dist-content">
+          <!-- Populated from seed-sources.json + benchmark comparison + X Thread pack -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "001",
+    "slug": "parallel-agent-run",
+    "title": "多 Agent 并行研究可视化（Parallel Run Visualization）",
+    "subtitle": "从 93% 收藏赞比的爆款概念视频，到修复 Fitts's Law 按钮漂移的生产级 Web 复现与 3 大跨场景举一反三",
+    "stage": "published",
+    "featured": true,
+    "createdAt": "2026-12-23",
+    "primitive": "Parallel Fan-Out → Scannable Micro-Telemetry & Self-Healing → Collapsible Convergence",
+    "originalSource": {
+      "authorName": "Akash Dey",
+      "handle": "@a1x45h",
+      "studio": "calcutta.studio",
+      "url": "https://x.com/a1x45h/status/2131767029338366428",
+      "publishedAt": "2026-12-12T23:04:00+08:00",
+      "text": "parallel run visualization",
+      "metricsSnapshot": {
+        "views": 129302,
+        "likes": 1206,
+        "bookmarks": 1122,
+        "reposts": 58,
+        "replies": 31,
+        "bookmarkToLikeRatio": 0.93
+      },
+      "keyCritiqueReplies": [
+        {
+          "handle": "@alepouna",
+          "quote": "the stop button that hates you: (nice design but not good UX)"
+        }
+      ]
+    },
+    "benchmarkRepost": {
+      "handle": "@guanmo_ai",
+      "url": "https://x.com/guanmo_ai/status/2135564550095142988",
+      "publishedAt": "2026-12-23T10:34:00+08:00",
+      "text": "这才是多 Agent 并行该有的交互，做 AI 产品的直接抄作业👇",
+      "metricsSnapshot": {
+        "views": 10318,
+        "likes": 128,
+        "bookmarks": 122,
+        "reposts": 11,
+        "replies": 4,
+        "bookmarkToLikeRatio": 0.95
+      },
+      "audienceGaps": [
+        "@jing_mao43073: 倒是给链接啊（缺可点击复现/源码）",
+        "@dianzimuyu: 用户要的不是对话框，得自己动手点一遍看它到底干了啥（缺可交互探索）",
+        "@jen_celeus: 你是说一个交互按钮都会一直变位置的设计么。。。（原帖未指出动态高度导致的 Stop 按钮漂移坑）"
+      ]
+    },
+    "productionBugsIdentified": [
+      "The Moving Stop Button（动态高度导致底部 Stop 按钮在用户想急停时上下乱跳，违背 Fitts's Law）",
+      "Unbounded Fan-Out（3 个并行分支清爽克制，但真实系统 10–15 个 Agent 并发时会高度爆炸、丧失扫视性）",
+      "Silent Conflict & No HITL（只展示了“全部成功且结论一致”的顺风局，缺少单分支人工介入修复与多源结论冲突裁决）"
+    ],
+    "extrapolations": [
+      {
+        "id": "code-review",
+        "title": "变体 A：AI 代码审查与内联修复流（PR Parallel Guard）",
+        "domain": "AI Coding / DevTools",
+        "solves": "局部失败阻断 + Human-in-the-Loop 内联一键修复与单分支热重跑"
+      },
+      {
+        "id": "due-diligence",
+        "title": "变体 B：商业尽调多源交叉验证（Conflict-Aware Research）",
+        "domain": "AI Research / Fintech / Strategy",
+        "solves": "多 Agent 结论互相矛盾时的冲突高亮、证据对质与置信度收敛"
+      },
+      {
+        "id": "swarm-12",
+        "title": "变体 C：12-Agent 集群调度视图（Clustered Swarm Rail）",
+        "domain": "Large-Scale Multi-Agent Orchestration",
+        "solves": "高并发（12+ Agent）防高度爆炸：点阵总览 + 活跃焦点槽 + 固定安全控制顶栏"
+      }
+    ],
+    "docs": {
+      "teardown": "cases/001-parallel-agent-run/TEARDOWN.md",
+      "xThread": "cases/001-parallel-agent-run/X_THREAD.md"
+    }
+  }
+]
