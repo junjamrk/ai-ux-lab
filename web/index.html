@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI UX Lab — Pixel Weather</title>
+  <title>AI UX Lab — Interactive Git Merge Graph</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -25,10 +25,10 @@
           <span class="brand-name">AI UX Lab</span>
         </div>
 
-        <nav class="nav-segmented" role="tablist" aria-label="View switcher">
+        <nav class="nav-segmented" id="top-nav" role="tablist" aria-label="View switcher">
           <span class="nav-seg-thumb" id="nav-seg-thumb" aria-hidden="true"></span>
-          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">Reproduction</button>
-          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations">Variations</button>
+          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab" type="button">Reproduction</button>
+          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations" type="button">Variations</button>
         </nav>
 
         <div class="nav-spacer" aria-hidden="true"></div>
@@ -39,48 +39,102 @@
       <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
       <section class="tab-panel active" id="panel-lab" role="tabpanel">
         <div class="center-stage">
-          <div class="widget-mat" id="repro-mat">
-            <div class="pixel-widget" id="repro-widget" tabindex="0" aria-label="Glen Orrin interactive pixel weather widget">
-              <canvas class="pixel-canvas" id="repro-canvas" width="160" height="160"></canvas>
+          <div class="agent-stage">
+            <div class="prompt-row">
+              <span class="user-bubble">Create PR</span>
+            </div>
 
-              <!-- Top Overlay HUD -->
-              <div class="widget-hud-top">
-                <div class="hud-meta">
-                  <div class="hud-place" id="repro-place">Glen Orrin</div>
-                  <div class="hud-cond" id="repro-cond">Morning mist</div>
-                  <div class="hud-pro-strip" id="repro-pro-strip" aria-hidden="true">
-                    <span id="repro-pro-text">Hum 82% · Wind 6 km/h · UV 1</span>
+            <div class="reasoning-block">
+              <button class="reasoning-toggle" id="reasoning-toggle" type="button" aria-expanded="false">
+                <svg class="reasoning-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="reasoning-label" id="reasoning-label">Thinking</span>
+                <span class="reasoning-time tabular" id="reasoning-time">0s</span>
+              </button>
+              <div class="drawer-collapse" id="reasoning-drawer">
+                <div class="drawer-inner">
+                  <div class="reasoning-trace">
+                    <div>Diffing <code>feat/session-refresh</code> against <code>origin/main</code> (4 files, +482 / -37).</div>
+                    <div>Detected upstream key rotation commits by Lena touching <code>auth.ts</code> and <code>middleware.ts</code>.</div>
+                    <div>Mapping hunk-level conflict ownership directly onto commit graph nodes.</div>
                   </div>
                 </div>
-                <div class="hud-metric" id="repro-metric" aria-live="polite"></div>
               </div>
+            </div>
 
-              <!-- Bottom 24-Hour Interactive Histogram Scrubber -->
-              <div class="scrubber-dock" id="repro-scrubber" role="slider" aria-label="24-hour forecast scrubber" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7">
-                <div class="scrubber-floating-head" id="repro-head">
-                  <span class="scrubber-time-label" id="repro-time-label">7 am</span>
-                  <span class="scrubber-thumb" id="repro-thumb" aria-hidden="true"></span>
+            <!-- Persistent Graph Card Host (mounted once, zero innerHTML wipe) -->
+            <div id="repro-card-host" class="card-host"></div>
+
+            <!-- Agent Summary Narrative -->
+            <div class="drawer-collapse" id="repro-summary-drawer">
+              <div class="drawer-inner">
+                <p class="agent-summary" id="repro-summary-text">
+                  PR <strong>#128</strong> is open, but <code>main</code> moved on while we worked: Lena's session key rotation changed the same lines in <code>auth.ts</code> and <code>middleware.ts</code>. I can merge <code>main</code> in and resolve them.
+                </p>
+              </div>
+            </div>
+
+            <!-- Live Status Chip Bar -->
+            <div class="status-chip-bar">
+              <button class="status-chip" id="repro-status-chip" type="button">
+                <span class="chip-dot" id="repro-chip-dot" aria-hidden="true"></span>
+                <span class="chip-text tabular" id="repro-chip-text">Creating PR</span>
+              </button>
+              <div class="diff-chip tabular" aria-label="Diff summary">
+                <span class="diff-add">+482</span>
+                <span class="diff-del">&minus;37</span>
+                <span class="diff-blocks" aria-hidden="true">
+                  <i class="blk-g"></i><i class="blk-g"></i><i class="blk-g"></i><i class="blk-g"></i><i class="blk-r"></i>
+                </span>
+              </div>
+            </div>
+
+            <!-- Quiet Composer Frame -->
+            <div class="quiet-composer" aria-hidden="true">
+              <span class="qc-input">Ask anything, or type / for skills</span>
+              <div class="qc-toolbar">
+                <div class="qc-left">
+                  <span class="qc-plus">+</span>
+                  <span class="qc-pill">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7z" stroke="currentColor" stroke-width="1.25"/></svg>
+                    <span>acme-webapp</span>
+                  </span>
+                  <span class="qc-mode">
+                    <span class="qc-mode-active">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M5 13h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+                      Local
+                    </span>
+                    <span class="qc-mode-cloud">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.5 11.5h7a2.5 2.5 0 0 0 .3-5 3.8 3.8 0 0 0-7.2-1 2.5 2.5 0 0 0-.1 6z" stroke="currentColor" stroke-width="1.25"/></svg>
+                    </span>
+                  </span>
                 </div>
-                <div class="histogram-bars" id="repro-bars"></div>
-                <div class="histogram-ticks" aria-hidden="true">
-                  <span>12 am</span>
-                  <span>6 am</span>
-                  <span>Noon</span>
-                  <span>6 pm</span>
+                <div class="qc-right">
+                  <span class="qc-effort">
+                    <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
+                    <span>Medium</span>
+                  </span>
+                  <span class="qc-mic">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="5.5" y="2" width="5" height="7.5" rx="2.5" stroke="currentColor" stroke-width="1.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="qc-send">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Minimal Floating Apple Dock -->
+          <!-- Minimal Floating Apple Control Dock -->
           <div class="floating-dock" role="toolbar" aria-label="Controls">
-            <div class="mini-seg" id="repro-mode-seg" role="group" aria-label="Display mode">
+            <div class="mini-seg" id="repro-mode-seg" role="group" aria-label="Interaction mode">
               <span class="mini-seg-thumb" id="repro-mode-thumb" aria-hidden="true"></span>
-              <button class="mini-seg-btn active" data-mode="original" type="button">Original</button>
-              <button class="mini-seg-btn" data-mode="pro" type="button">Studio Pro</button>
+              <button class="mini-seg-btn" data-mode="original" type="button">Original</button>
+              <button class="mini-seg-btn active" data-mode="pro" type="button">Studio Pro</button>
             </div>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="btn-cycle" type="button">Play Cycle</button>
+            <button class="dock-btn" id="btn-play" type="button">Replay</button>
             <span class="dock-sep"></span>
             <button class="dock-btn" id="btn-reset" type="button">Reset</button>
           </div>
@@ -92,47 +146,32 @@
         <div class="center-stage">
           <div class="variation-pills" id="var-seg" role="tablist" aria-label="Variations">
             <span class="var-seg-thumb" id="var-seg-thumb" aria-hidden="true"></span>
-            <button class="var-pill active" data-var="tide" type="button">Ocean Tide</button>
-            <button class="var-pill" data-var="server" type="button">Server Pulse</button>
-            <button class="var-pill" data-var="focus" type="button">Focus Orbit</button>
+            <button class="var-pill active" data-var="config" type="button">Config Diff</button>
+            <button class="var-pill" data-var="agent" type="button">Agent Debate</button>
+            <button class="var-pill" data-var="contract" type="button">Redline Sync</button>
           </div>
 
-          <!-- Persistent Variation Widget (zero DOM wipe on switch!) -->
-          <div class="widget-mat" id="var-mat">
-            <div class="pixel-widget" id="var-widget" tabindex="0" aria-label="Interactive pixel variation widget">
-              <canvas class="pixel-canvas" id="var-canvas" width="160" height="160"></canvas>
-
-              <div class="widget-hud-top">
-                <div class="hud-meta">
-                  <div class="hud-place" id="var-place">Big Sur</div>
-                  <div class="hud-cond" id="var-cond">Rising tide</div>
-                  <div class="hud-pro-strip visible" id="var-sub-strip">
-                    <span id="var-sub-text">Swell 1.4m · Period 11s</span>
-                  </div>
-                </div>
-                <div class="hud-metric" id="var-metric" aria-live="polite"></div>
+          <!-- Three Persistent Mounted Variation Cards (smooth crossfade, zero DOM wipe) -->
+          <div class="agent-stage var-stage">
+            <div class="var-deck" id="var-deck">
+              <div class="var-pane active" data-pane="config" id="var-host-config"></div>
+              <div class="var-pane" data-pane="agent" id="var-host-agent"></div>
+              <div class="var-pane" data-pane="contract" id="var-host-contract"></div>
+            </div>
+            <p class="agent-summary var-summary" id="var-summary-text"></p>
+            <div class="status-chip-bar">
+              <div class="status-chip static">
+                <span class="chip-dot" id="var-chip-dot" aria-hidden="true"></span>
+                <span class="chip-text tabular" id="var-chip-text"></span>
               </div>
-
-              <div class="scrubber-dock" id="var-scrubber" role="slider" aria-label="24-hour variation scrubber" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7">
-                <div class="scrubber-floating-head" id="var-head">
-                  <span class="scrubber-time-label" id="var-time-label">7 am</span>
-                  <span class="scrubber-thumb" id="var-thumb" aria-hidden="true"></span>
-                </div>
-                <div class="histogram-bars" id="var-bars"></div>
-                <div class="histogram-ticks" aria-hidden="true">
-                  <span>12 am</span>
-                  <span>6 am</span>
-                  <span>Noon</span>
-                  <span>6 pm</span>
-                </div>
-              </div>
+              <div class="diff-chip tabular" id="var-meta-chip"></div>
             </div>
           </div>
 
           <div class="floating-dock" role="toolbar" aria-label="Variation controls">
-            <button class="dock-btn" id="btn-var-cycle" type="button">Play Cycle</button>
+            <button class="dock-btn" id="btn-var-auto" type="button">Auto Resolve</button>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="btn-var-peak" type="button">Jump to Peak</button>
+            <button class="dock-btn" id="btn-var-reset" type="button">Reset</button>
           </div>
         </div>
       </section>

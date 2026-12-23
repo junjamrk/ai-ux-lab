@@ -158,5 +158,64 @@
       "teardown": "cases/003-pixel-weather/TEARDOWN.md",
       "xThread": "cases/003-pixel-weather/X_THREAD.md"
     }
+  },
+  {
+    "id": "004",
+    "slug": "git-merge-graph",
+    "caseDir": "cases/004-git-merge-graph",
+    "liveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/004-git-merge-graph/",
+    "title": "Generative UI #2 — Interactive Git Merge Conflict Graph",
+    "subtitle": "Inline PR commit-graph conflict resolver with Studio Pro semantic impact highlights, single-hunk undo & 3 cross-domain variations",
+    "stage": "published",
+    "featured": true,
+    "createdAt": "2026-12-23",
+    "primitive": "Raw Diff Noise → Semantic Conflict Card → Tactile Pick & Instant Convergence",
+    "discoveredVia": "Tier 3 Topic Radar (id 2111519352503873866)",
+    "originalSource": {
+      "authorName": "Phil Pitus",
+      "handle": "@pitus_",
+      "url": "https://x.com/pitus_/status/2111519352503873866",
+      "publishedAt": "2026-10-18T02:06:58+08:00",
+      "text": "Generative UI #2 - Merge conflicts",
+      "metricsSnapshot": {
+        "views": 144511,
+        "likes": 2521,
+        "bookmarks": 2069,
+        "reposts": 119,
+        "replies": 68,
+        "bookmarkToLikeRatio": 0.82
+      },
+      "keyCritiqueReplies": [
+        {
+          "handle": "@rsms",
+          "quote": "Pls"
+        },
+        {
+          "handle": "@aleforsure1",
+          "quote": "the graph doing the explaining instead of another wall of agent text… yes"
+        },
+        {
+          "handle": "@VonderVuflya",
+          "quote": "@theo we need this in T3 Code!"
+        },
+        {
+          "handle": "@AnkitDas_98",
+          "quote": "Is this open-sourced? — no"
+        }
+      ]
+    },
+    "productionBugsIdentified": [
+      "Black-Box Auto-Resolution (opaque 1/3 -> 3/3 timer hides which branch won and whether downstream checks or key rotations break)",
+      "No Per-Hunk Rollback (users cannot undo a single resolved conflict hunk without restarting the entire merge)"
+    ],
+    "extrapolations": [
+      { "id": "config", "title": "Config Diff (auth-gateway.json v48)", "domain": "Cloud Config Center Approval" },
+      { "id": "agent", "title": "Agent Debate (Q4 pricing synthesis #42)", "domain": "Multi-Agent Conflict Arbitration" },
+      { "id": "contract", "title": "Redline Sync (Acme Enterprise MSA v3.2)", "domain": "Legal Contract Clause Revision" }
+    ],
+    "docs": {
+      "teardown": "cases/004-git-merge-graph/TEARDOWN.md",
+      "xThread": "cases/004-git-merge-graph/X_THREAD.md"
+    }
   }
 ]
