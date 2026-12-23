@@ -1,21 +1,13 @@
-# Case #001 防风控双线分发包（零外链主推 + 延迟首评链接 + 1080p MP4）
+# Case #001 防风控双线分发包
 
 - **在线公网永久链接**：https://junjamrk.github.io/ai-ux-lab/cases/001-parallel-agent-run/
-- **GitHub 开源仓库**：https://github.com/junjamrk/ai-ux-lab
-- **自动录制高清 MP4**：`cases/001-parallel-agent-run/demo.mp4`（1920×1080 / H.264 High / yuv420p / 30fps / faststart）
-- **一手引用原帖**：https://x.com/a1x45h/status/2131767029338366428
+- **GitHub 仓库**：https://github.com/junjamrk/ai-ux-lab
+- **自动录制高清 MP4**：`cases/001-parallel-agent-run/demo.mp4`
+- **引用原帖**：https://x.com/a1x45h/status/2131767029338366428
 
 ---
 
-## 防风控发布顺序（严格遵守，保护主号权重）
-
-1. **主推（Quote Repost，零外链）**：通过 X 官方 Web Intent 打开引用转发框（不走脚本强点 Post），拖入 `cases/001-parallel-agent-run/demo.mp4`，直接点 **Post**。
-2. **延迟 1–3 分钟发 Reply 1**：把公网实验室链接与 GitHub 仓库链接放到自回复首评里，避开主推外链限流。
-3. **顺手续发 Reply 2–4**（间隔 15–30 秒），并在发布后 30 分钟内及时回复评论区互动。
-
----
-
-## Tweet 1 / 5 · 主推（零外链防限流 · 引用 `@a1x45h` + 上传 `demo.mp4`）
+## Tweet 1 · 主推（零外链防限流 + 原生 MP4）
 
 全网都在转 @a1x45h 这条 93% 收藏赞比的「多 Agent 并行交互」，都在喊“做 AI 产品的直接抄作业”。
 
@@ -27,7 +19,7 @@
 
 ---
 
-## Reply 1 / 5 · 首评放公网链接（主推发出 1–3 分钟后回复）
+## Reply 1
 
 🔗 在线可交互复现实验室（点开直接玩）：
 https://junjamrk.github.io/ai-ux-lab/cases/001-parallel-agent-run/
@@ -39,7 +31,7 @@ https://github.com/junjamrk/ai-ux-lab
 
 ---
 
-## Reply 2 / 5 · 为什么原版收藏赞比能冲到 93%？
+## Reply 2
 
 先说原版牛在哪（最值得吸收的 3 个设计原语）：
 
@@ -49,7 +41,7 @@ https://github.com/junjamrk/ai-ux-lab
 
 ---
 
-## Reply 3 / 5 · 直接照抄必踩的 3 个生产坑
+## Reply 3
 
 但落进真实 AI 产品时，原版有 3 个明显盲区：
 
@@ -59,7 +51,7 @@ https://github.com/junjamrk/ai-ux-lab
 
 ---
 
-## Reply 4 / 5 · 深度举一反三（3 个可玩的跨场景原型）
+## Reply 4
 
 把原版抽象成一条通用原语：
 Parallel Fan-Out → Micro-Telemetry & Self-Healing → Collapsible Convergence

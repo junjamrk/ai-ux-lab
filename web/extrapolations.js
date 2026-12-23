@@ -1,476 +1,523 @@
 /* ==========================================================================
-   Case #002 — 3 Non-Conversational UI Variations (Persistent DOM + Apple Springs)
-   ZERO innerHTML re-renders on click -> silky 60/120fps morphs & glows!
+   3 Interactive Cross-Domain Variations (100% Pure English, Apple Minimal)
    ========================================================================== */
 
-const ORB_SVG = `
-<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-  <circle cx="8" cy="8" r="7.5" fill="#1d1d1f"/>
-  <circle cx="8" cy="4.6" r="0.9" fill="#ffffff"/>
-  <circle cx="8" cy="8" r="0.9" fill="#ffffff"/>
-  <circle cx="8" cy="11.4" r="0.9" fill="#ffffff"/>
-  <circle cx="4.8" cy="6.3" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
-  <circle cx="11.2" cy="6.3" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
-  <circle cx="4.8" cy="9.7" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
-  <circle cx="11.2" cy="9.7" r="0.85" fill="#ffffff" fill-opacity="0.72"/>
-</svg>`;
-
-const CHECK_DRAW_SVG = `<svg class="check-draw" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4 6.4 11.6 12.9 4.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-const QUIET_COMPOSER_INNER = `
-  <span class="qc-plus">+</span>
-  <span class="qc-placeholder">Ask your agent</span>
-  <span class="qc-mic">
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-      <rect x="5.5" y="2" width="5" height="8" rx="2.5" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-    </svg>
-  </span>`;
-
-/* Smoothly slide a pill thumb inside any segmented container */
-export function attachSlidingThumb(container, itemSelector) {
-  if (!container) return () => {};
-  let thumb = container.querySelector('.seg-thumb');
-  if (!thumb) {
-    thumb = document.createElement('span');
-    thumb.className = 'seg-thumb';
-    container.prepend(thumb);
-  }
-  const sync = (instant = false) => {
-    const active = container.querySelector(`${itemSelector}.active`);
-    if (!active) return;
-    if (instant) thumb.style.transition = 'none';
-    thumb.style.width = `${active.offsetWidth}px`;
-    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
-    if (instant) {
-      thumb.getBoundingClientRect();
-      thumb.style.transition = '';
-    }
-  };
-  requestAnimationFrame(() => sync(true));
-  return sync;
-}
-
-/* Smooth blur-slide text morph on persistent label or token span */
-export function morphText(el, nextHtml, isHtml = false) {
-  if (!el) return;
-  const current = isHtml ? el.innerHTML : el.textContent;
-  if (current === nextHtml) return;
-  el.classList.add('slot-out');
-  setTimeout(() => {
-    if (isHtml) el.innerHTML = nextHtml;
-    else el.textContent = nextHtml;
-    el.classList.remove('slot-out');
-    el.classList.add('slot-in-prep');
-    el.getBoundingClientRect();
-    el.classList.remove('slot-in-prep');
-  }, 150);
-}
-
-/* Smooth pill label crossfade */
-export function morphPillLabel(labelEl, nextHtml) {
-  if (!labelEl || labelEl.innerHTML === nextHtml) return;
-  labelEl.classList.add('swap-out');
-  setTimeout(() => {
-    labelEl.innerHTML = nextHtml;
-    labelEl.classList.remove('swap-out');
-    labelEl.classList.add('swap-in-prep');
-    labelEl.getBoundingClientRect();
-    labelEl.classList.remove('swap-in-prep');
-  }, 140);
-}
-
-function triggerConfirmEffect(cardEl, primaryBtn, rootCanvas) {
-  cardEl.classList.add('confirmed', 'bump');
-  primaryBtn.classList.remove('processing');
-  primaryBtn.classList.add('paid', 'sheen');
-  rootCanvas.classList.add('pulse-orb');
-  setTimeout(() => {
-    cardEl.classList.remove('bump');
-    primaryBtn.classList.remove('sheen');
-    rootCanvas.classList.remove('pulse-orb');
-  }, 720);
-}
+const CHECK_SVG = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3 4.8 8.6 9.5 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 export function createExtrapolationsController(canvasEl) {
+  let activeKey = 'code-review';
   let activeCleanup = null;
 
-  /* ==================== VARIATION 1: MEETING PULSE ==================== */
-  function mountMeeting() {
-    let timer = null;
-    const state = { step: 'idle', eta: '+10 min' }; // idle | picking | processing | sent | joined
+  /* -------------------- VARIATION 1: PR PARALLEL GUARD -------------------- */
+  function mountCodeReview() {
+    let timers = [];
+    const clearAll = () => {
+      timers.forEach((id) => clearTimeout(id));
+      timers = [];
+    };
 
-    canvasEl.innerHTML = `
-      <div class="agent-canvas enter-anim" id="m-root">
-        <div class="agent-meta">
-          <span class="agent-orb">${ORB_SVG}</span>
-          <span class="agent-name">Your agent</span>
-        </div>
-        <p class="agent-prompt">Design review starts in 8 min. Everyone's coming.</p>
+    const state = {
+      status: 'running',
+      branches: [
+        { id: 'ts', title: 'TypeScript strict typecheck', status: 'running', time: '0.4s', step: 'Checking 48 files across /src...', summary: '0 type errors (48 files)' },
+        { id: 'sec', title: 'Security & SQLi audit', status: 'running', time: '0.4s', step: 'Scanning query builders & auth...', summary: 'Parameterized query patched · 0 vulns' },
+        { id: 'perf', title: 'Bundle size & render perf', status: 'running', time: '0.4s', step: 'Analyzing diff chunk delta...', summary: '+1.4 KB gzipped (within budget)' },
+        { id: 'test', title: 'Unit & integration suite', status: 'running', time: '0.4s', step: 'Running 126 affected specs...', summary: '126 / 126 specs passed' },
+      ],
+    };
 
-        <div class="action-card" id="m-card">
-          <div class="meeting-rows">
-            <div class="meeting-row">
-              <span class="meeting-icon">◷</span>
-              <span class="mono" style="font-size:13.5px;font-weight:550;">10:00 – 10:45</span>
-            </div>
-            <div class="meeting-row">
-              <span class="avatar-stack">
-                <span class="av" style="background:#f97316;">AL</span>
-                <span class="av" style="background:#0071e3;">LM</span>
-                <span class="av" style="background:#10b981;">+2</span>
-              </span>
-              <span>Ana, Leo and 2 others</span>
-            </div>
-            <div class="meeting-row">
-              <span class="meeting-icon">◉</span>
-              <span>Zoom · Budget &amp; launch deck</span>
-            </div>
-          </div>
+    function render() {
+      const pill = {
+        running: { bg: '', text: '4 checks running', dot: '' },
+        blocked: { bg: 'background:rgba(255,59,48,0.1);color:#c81e1e;', text: '1 critical block', dot: 'background:#ff3b30;' },
+        rerunning: { bg: '', text: 'Re-running Security', dot: '' },
+        merged: { bg: 'background:rgba(52,199,89,0.12);color:#15803d;', text: 'Ready to merge', dot: 'background:#34c759;animation:none;' },
+      }[state.status];
 
-          <div class="drawer-grid" id="m-drawer">
-            <div class="drawer-inner">
-              <div class="eta-track" id="m-eta-track">
-                <button class="eta-chip" data-eta="+5 min" type="button">+5 min</button>
-                <button class="eta-chip active" data-eta="+10 min" type="button">+10 min</button>
-                <button class="eta-chip" data-eta="Audio only" type="button">Audio only</button>
+      canvasEl.innerHTML = `
+        <div class="run-outer-card">
+          <div class="run-header">
+            <div class="run-header-left">
+              <div class="run-app-icon">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <path d="M4.5 3.5v9M4.5 5.5c0 2 2 2.5 4 2.5h2a1.5 1.5 0 0 1 1.5 1.5v3" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
+                  <circle cx="4.5" cy="3.5" r="1.4" fill="white"/>
+                  <circle cx="12" cy="12.5" r="1.4" fill="#60a5fa"/>
+                </svg>
+              </div>
+              <div>
+                <div class="run-title">PR #418 Parallel Guard</div>
+                <div class="run-subtitle">4 checks · incremental retry</div>
               </div>
             </div>
+            <div class="run-header-right">
+              <div class="status-pill" style="${pill.bg}">
+                <span class="status-dot" style="${pill.dot}"></span>
+                <span>${pill.text}</span>
+              </div>
+              <button class="run-action-btn" id="va-replay" type="button">Replay</button>
+            </div>
           </div>
 
-          <div class="action-row" id="m-row">
-            <button class="pill-secondary" id="m-late" type="button">Running late</button>
-            <button class="pill-primary" id="m-primary" type="button">
-              <span class="pill-label" id="m-primary-label">Join Zoom</span>
-            </button>
+          <div class="run-inner-card">
+            <div class="query-row">
+              <span class="query-bullet">•</span>
+              <span>feat(orders): add batch export endpoint for enterprise CSV</span>
+            </div>
+
+            <div class="branch-tree" style="margin-top:4px;">
+              ${state.branches
+                .map((b) => {
+                  const icon =
+                    b.status === 'done'
+                      ? `<span class="check-circle">${CHECK_SVG}</span>`
+                      : b.status === 'blocked'
+                      ? `<span class="check-circle" style="background:#ff3b30;font-weight:700;font-size:11px;">!</span>`
+                      : `<span class="ring-spinner"></span>`;
+                  return `
+                    <div class="branch-item ${b.status === 'done' ? 'done' : ''}">
+                      <div class="branch-head">
+                        <div class="branch-title-wrap">
+                          <span class="step-icon-slot">${icon}</span>
+                          <span class="branch-title">${b.title}</span>
+                        </div>
+                        <span class="branch-timer">${b.time}</span>
+                      </div>
+                      ${
+                        b.status === 'running'
+                          ? `<div class="branch-substeps"><div class="substep-line">${b.step}</div><div class="shimmer-bar"></div></div>`
+                          : b.status === 'done'
+                          ? `<div class="branch-summary">✓ ${b.summary}</div>`
+                          : `
+                            <div class="inline-patch-box">
+                              <div class="inline-patch-title">⚠ SQL injection risk in <code>/api/orders.ts:42</code></div>
+                              <div class="inline-patch-diff">
+                                <span class="diff-del">- db.query(\`SELECT * FROM orders WHERE org = '\${orgId}'\`)</span>
+                                <span class="diff-add">+ db.query('SELECT * FROM orders WHERE org = $1', [orgId])</span>
+                              </div>
+                              <button class="inline-action-btn" id="va-apply-fix" type="button">Apply AI Patch &amp; Re-run Security Only</button>
+                            </div>
+                          `
+                      }
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            ${
+              state.status === 'merged'
+                ? `
+                  <div class="answer-section">
+                    <div class="answer-header-row">
+                      <span class="check-circle">${CHECK_SVG}</span>
+                      <span>Ready to Merge · 3/4 checks reused from cache</span>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          </div>
+
+          <div class="run-footer">
+            <div class="footer-metrics">
+              <span>Cached <strong>${state.status === 'merged' ? '3/4' : '0/4'}</strong></span>
+              <span class="f-sep">·</span>
+              <span>Stop Drift <strong>0 px</strong></span>
+            </div>
           </div>
         </div>
+      `;
 
-        <div class="bottom-slot" id="m-bottom">
-          <div class="quiet-composer" aria-hidden="true">${QUIET_COMPOSER_INNER}</div>
-          <div class="mini-reset-wrap">
-            <button class="mini-reset-link" id="m-reset" type="button">Reset</button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const root = canvasEl.querySelector('#m-root');
-    const card = canvasEl.querySelector('#m-card');
-    const drawer = canvasEl.querySelector('#m-drawer');
-    const row = canvasEl.querySelector('#m-row');
-    const lateBtn = canvasEl.querySelector('#m-late');
-    const primaryBtn = canvasEl.querySelector('#m-primary');
-    const primaryLabel = canvasEl.querySelector('#m-primary-label');
-    const bottom = canvasEl.querySelector('#m-bottom');
-    const etaTrack = canvasEl.querySelector('#m-eta-track');
-    const syncEtaThumb = attachSlidingThumb(etaTrack, '.eta-chip');
-
-    function syncUI() {
-      const confirmed = state.step === 'sent' || state.step === 'joined';
-      const picking = state.step === 'picking';
-      const processing = state.step === 'processing';
-
-      drawer.classList.toggle('open', picking);
-      if (picking) setTimeout(() => syncEtaThumb(false), 60);
-
-      row.classList.toggle('morphed', confirmed || processing);
-      bottom.classList.toggle('show-reset', confirmed);
-      lateBtn.textContent = picking ? 'Cancel' : 'Running late';
-
-      if (!confirmed && !processing) {
-        card.classList.remove('confirmed');
-        primaryBtn.classList.remove('paid', 'processing');
-        morphPillLabel(primaryLabel, picking ? `Send "${state.eta}"` : 'Join Zoom');
-      }
+      canvasEl.querySelector('#va-replay')?.addEventListener('click', startSequence);
+      canvasEl.querySelector('#va-apply-fix')?.addEventListener('click', applyPatch);
     }
 
-    lateBtn.addEventListener('click', () => {
-      if (state.step === 'processing') return;
-      state.step = state.step === 'picking' ? 'idle' : 'picking';
-      syncUI();
-    });
+    function applyPatch() {
+      clearAll();
+      state.status = 'rerunning';
+      state.branches[1].status = 'running';
+      state.branches[1].step = 'Applying parameterized patch & re-scanning AST...';
+      state.branches[1].time = '0.6s';
+      render();
 
-    etaTrack.querySelectorAll('.eta-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        state.eta = chip.dataset.eta;
-        etaTrack.querySelectorAll('.eta-chip').forEach((c) => c.classList.toggle('active', c === chip));
-        syncEtaThumb(false);
-        if (state.step === 'picking') morphPillLabel(primaryLabel, `Send "${state.eta}"`);
-      });
-    });
+      timers.push(
+        setTimeout(() => {
+          state.branches[1].time = '1.6s';
+          state.branches[1].status = 'done';
+          state.status = 'merged';
+          render();
+        }, 1150)
+      );
+    }
 
-    primaryBtn.addEventListener('click', () => {
-      if (state.step === 'sent' || state.step === 'joined' || state.step === 'processing') return;
-      const nextFinal = state.step === 'picking' ? 'sent' : 'joined';
-      state.step = 'processing';
-      drawer.classList.remove('open');
-      row.classList.add('morphed');
-      primaryBtn.classList.add('processing');
-      morphPillLabel(primaryLabel, `<span class="btn-spinner"></span> ${nextFinal === 'sent' ? 'Notifying...' : 'Connecting...'}`);
+    function startSequence() {
+      clearAll();
+      state.status = 'running';
+      state.branches.forEach((b) => { b.status = 'running'; b.time = '0.4s'; });
+      state.branches[1].step = 'Scanning query builders & auth...';
+      render();
 
-      timer = setTimeout(() => {
-        state.step = nextFinal;
-        triggerConfirmEffect(card, primaryBtn, root);
-        morphPillLabel(
-          primaryLabel,
-          nextFinal === 'sent'
-            ? `${CHECK_DRAW_SVG} Notified 4 attendees (${state.eta})`
-            : `${CHECK_DRAW_SVG} Joined Zoom · Mic muted`
-        );
-        bottom.classList.add('show-reset');
-      }, 420);
-    });
+      timers.push(setTimeout(() => { state.branches[0].status = 'done'; state.branches[0].time = '1.8s'; render(); }, 600));
+      timers.push(setTimeout(() => { state.branches[2].status = 'done'; state.branches[2].time = '2.1s'; render(); }, 950));
+      timers.push(setTimeout(() => { state.branches[3].status = 'done'; state.branches[3].time = '2.9s'; render(); }, 1350));
+      timers.push(setTimeout(() => { state.branches[1].status = 'blocked'; state.branches[1].time = '3.2s'; state.status = 'blocked'; render(); }, 1700));
+    }
 
-    canvasEl.querySelector('#m-reset').addEventListener('click', () => {
-      clearTimeout(timer);
-      state.step = 'idle';
-      syncUI();
-    });
-
-    return () => clearTimeout(timer);
+    startSequence();
+    return clearAll;
   }
 
-  /* ==================== VARIATION 2: DEPLOY GUARD ==================== */
-  function mountDeploy() {
-    let timer = null;
-    const REGIONS = ['us-east-prod', 'eu-west-prod', 'global-edge'];
-    const ROLLOUTS = ['10% canary', '50% traffic', '100% full'];
-    const state = { regionIdx: 0, rolloutIdx: 0, status: 'idle' }; // idle | promoting | deployed
+  /* -------------------- VARIATION 2: CONFLICT-AWARE DUE DILIGENCE -------------------- */
+  function mountDueDiligence() {
+    let timers = [];
+    const clearAll = () => {
+      timers.forEach((id) => clearTimeout(id));
+      timers = [];
+    };
 
-    canvasEl.innerHTML = `
-      <div class="agent-canvas enter-anim" id="d-root">
-        <div class="agent-meta">
-          <span class="agent-orb">${ORB_SVG}</span>
-          <span class="agent-name">Your agent</span>
-        </div>
-        <p class="agent-prompt">All 42 checks passed. Ready to promote checkout-v4.2?</p>
+    const state = {
+      phase: 'running',
+      policy: 'conservative',
+      branches: [
+        { id: 'sla', title: 'Official Docs & SLA Terms', status: 'running', time: '0.4s', summary: 'Vendor claims 99.99% multi-region SLA' },
+        { id: 'price', title: 'Pricing & Lock-in Audit', status: 'running', time: '0.4s', summary: '$4,200/mo · 12-month discount available' },
+        { id: 'ops', title: 'Community Postmortems & Status', status: 'running', time: '0.4s', summary: '⚠ 3 multi-hour regional outages in 2026 H2' },
+      ],
+    };
 
-        <div class="action-card" id="d-card">
-          <div class="madlibs-sentence">
-            <span class="ml-muted">Deploy</span>
-            <span class="ml-strong mono">checkout-v4.2</span>
-            <span class="ml-muted">to</span>
-            <button class="inline-token mono" id="d-region" type="button"><span class="token-text" id="d-region-txt">${REGIONS[0]}</span></button>
-            <span class="ml-muted">at</span>
-            <button class="inline-token mono" id="d-rollout" type="button"><span class="token-text" id="d-rollout-txt">${ROLLOUTS[0]}</span></button><span class="ml-strong">.</span>
+    function render() {
+      const verdict =
+        state.policy === 'conservative'
+          ? { confidence: '89%', headline: 'Defer full migration: run dual-write pilot & add outage SLA credits' }
+          : { confidence: '68%', headline: 'Conditional adoption: lock 12-mo discount + build read-replica fallback' };
+
+      canvasEl.innerHTML = `
+        <div class="run-outer-card">
+          <div class="run-header">
+            <div class="run-header-left">
+              <div class="run-app-icon">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2.5v11M3 6h10M4.5 6 3 10.5h3L4.5 6Zm7 0L10 10.5h3L11.5 6Z" stroke="white" stroke-width="1.25" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="run-title">Due Diligence Run</div>
+                <div class="run-subtitle">3 agents · conflict-aware</div>
+              </div>
+            </div>
+            <div class="run-header-right">
+              <div class="status-pill" style="${state.phase === 'conflict' ? 'background:rgba(255,159,10,0.14);color:#b45309;' : ''}">
+                <span class="status-dot" style="${state.phase === 'conflict' ? 'background:#d97706;animation:none;' : ''}"></span>
+                <span>${state.phase === 'conflict' ? '1 conflict' : '3 verifying'}</span>
+              </div>
+              <button class="run-action-btn" id="vb-replay" type="button">Replay</button>
+            </div>
           </div>
 
-          <div class="action-row" id="d-row">
-            <button class="pill-secondary" id="d-pause" type="button">Pause</button>
-            <button class="pill-primary" id="d-deploy" type="button">
-              <span class="pill-label" id="d-label">Promote ${ROLLOUTS[0]}</span>
-            </button>
+          <div class="run-inner-card">
+            <div class="query-row">
+              <span class="query-bullet">•</span>
+              <span>Should we adopt CloudDB Pro for our 2027 payments core?</span>
+            </div>
+
+            <div class="branch-tree" style="margin-top:4px;">
+              ${state.branches
+                .map((b) => {
+                  const isWarn = b.id === 'ops' && b.status === 'done';
+                  const icon =
+                    b.status === 'done'
+                      ? `<span class="check-circle" style="${isWarn ? 'background:#d97706;' : ''}">${isWarn ? '!' : CHECK_SVG}</span>`
+                      : `<span class="ring-spinner"></span>`;
+                  return `
+                    <div class="branch-item ${b.status === 'done' ? 'done' : ''}">
+                      <div class="branch-head">
+                        <div class="branch-title-wrap">
+                          <span class="step-icon-slot">${icon}</span>
+                          <span class="branch-title">${b.title}</span>
+                        </div>
+                        <span class="branch-timer">${b.time}</span>
+                      </div>
+                      ${
+                        b.status === 'running'
+                          ? `<div class="branch-substeps"><div class="shimmer-bar"></div></div>`
+                          : `<div class="branch-summary" style="${isWarn ? 'color:#b45309;' : ''}">${b.summary}</div>`
+                      }
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            ${
+              state.phase === 'conflict'
+                ? `
+                  <div class="conflict-card">
+                    <div class="conflict-head">
+                      <span>⚠ Evidence Conflict (Branch 1 vs Branch 3)</span>
+                      <span class="mono">Confidence ${verdict.confidence}</span>
+                    </div>
+                    <div class="conflict-cols">
+                      <div class="conflict-side">
+                        <strong>Claim A · Official SLA</strong>
+                        Promises 99.99% uptime with zero-downtime failover
+                      </div>
+                      <div class="conflict-side">
+                        <strong>Evidence B · Status Logs</strong>
+                        3 regional outages in H2 2026 (up to 2.4h write impact)
+                      </div>
+                    </div>
+                    <div class="weight-pills">
+                      <button class="weight-btn ${state.policy === 'conservative' ? 'active' : ''}" data-policy="conservative" type="button">Prioritize Observed Uptime</button>
+                      <button class="weight-btn ${state.policy === 'balanced' ? 'active' : ''}" data-policy="balanced" type="button">Balance Cost &amp; SLA Credits</button>
+                    </div>
+                  </div>
+                  <div class="answer-section">
+                    <div class="answer-header-row">
+                      <span class="check-circle" style="background:#0071e3;">⚖</span>
+                      <span>${verdict.headline}</span>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          </div>
+
+          <div class="run-footer">
+            <div class="footer-metrics">
+              <span>Conflicts <strong>${state.phase === 'conflict' ? '1' : '0'}</strong></span>
+              <span class="f-sep">·</span>
+              <span>Sources <strong>19</strong></span>
+            </div>
           </div>
         </div>
+      `;
 
-        <div class="bottom-slot" id="d-bottom">
-          <div class="quiet-composer" aria-hidden="true">${QUIET_COMPOSER_INNER}</div>
-          <div class="mini-reset-wrap">
-            <button class="mini-reset-link" id="d-reset" type="button">Reset</button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const root = canvasEl.querySelector('#d-root');
-    const card = canvasEl.querySelector('#d-card');
-    const row = canvasEl.querySelector('#d-row');
-    const regionBtn = canvasEl.querySelector('#d-region');
-    const regionTxt = canvasEl.querySelector('#d-region-txt');
-    const rolloutBtn = canvasEl.querySelector('#d-rollout');
-    const rolloutTxt = canvasEl.querySelector('#d-rollout-txt');
-    const pauseBtn = canvasEl.querySelector('#d-pause');
-    const deployBtn = canvasEl.querySelector('#d-deploy');
-    const deployLabel = canvasEl.querySelector('#d-label');
-    const bottom = canvasEl.querySelector('#d-bottom');
-
-    function resetDeploy() {
-      clearTimeout(timer);
-      state.status = 'idle';
-      card.classList.remove('confirmed', 'dismissed');
-      row.classList.remove('morphed');
-      deployBtn.classList.remove('paid', 'undoable', 'processing');
-      deployBtn.querySelector('.undo-inline-btn')?.remove();
-      regionBtn.disabled = false;
-      rolloutBtn.disabled = false;
-      pauseBtn.textContent = 'Pause';
-      bottom.classList.remove('show-reset');
-      morphPillLabel(deployLabel, `Promote ${ROLLOUTS[state.rolloutIdx]}`);
-    }
-
-    regionBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.regionIdx = (state.regionIdx + 1) % REGIONS.length;
-      morphText(regionTxt, REGIONS[state.regionIdx]);
-    });
-
-    rolloutBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.rolloutIdx = (state.rolloutIdx + 1) % ROLLOUTS.length;
-      const next = ROLLOUTS[state.rolloutIdx];
-      morphText(rolloutTxt, next);
-      morphPillLabel(deployLabel, `Promote ${next}`);
-    });
-
-    pauseBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      const paused = card.classList.toggle('dismissed');
-      pauseBtn.textContent = paused ? 'Paused' : 'Pause';
-    });
-
-    deployBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.status = 'promoting';
-      card.classList.remove('dismissed');
-      regionBtn.disabled = true;
-      rolloutBtn.disabled = true;
-      row.classList.add('morphed');
-      deployBtn.classList.add('processing');
-      morphPillLabel(deployLabel, `<span class="btn-spinner"></span> Shifting traffic...`);
-
-      timer = setTimeout(() => {
-        state.status = 'deployed';
-        triggerConfirmEffect(card, deployBtn, root);
-        deployBtn.classList.add('undoable');
-        morphPillLabel(deployLabel, `${CHECK_DRAW_SVG} Live · ${ROLLOUTS[state.rolloutIdx]}`);
-
-        const rb = document.createElement('span');
-        rb.className = 'undo-inline-btn';
-        rb.id = 'd-rollback';
-        rb.textContent = 'Rollback';
-        rb.addEventListener('click', (e) => {
-          e.stopPropagation();
-          resetDeploy();
+      canvasEl.querySelector('#vb-replay')?.addEventListener('click', startSequence);
+      canvasEl.querySelectorAll('[data-policy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.policy = btn.dataset.policy;
+          render();
         });
-        deployBtn.appendChild(rb);
-        bottom.classList.add('show-reset');
-      }, 460);
-    });
-
-    canvasEl.querySelector('#d-reset').addEventListener('click', resetDeploy);
-    return () => clearTimeout(timer);
-  }
-
-  /* ==================== VARIATION 3: FLIGHT REBOOK ==================== */
-  function mountFlight() {
-    let timer = null;
-    const FLIGHTS = [
-      { code: 'UA 892 · 4:15 PM', delta: '+$0', gate: 'Gate B14' },
-      { code: 'UA 410 · 2:40 PM', delta: '-$45', gate: 'Gate A09' },
-    ];
-    const SEATS = ['Window 14A', 'Aisle 12C', 'Exit 18F'];
-    const state = { flightIdx: 0, seatIdx: 0, status: 'idle' }; // idle | rebooking | confirmed
-
-    canvasEl.innerHTML = `
-      <div class="agent-canvas enter-anim" id="f-root">
-        <div class="agent-meta">
-          <span class="agent-orb">${ORB_SVG}</span>
-          <span class="agent-name">Your agent</span>
-        </div>
-        <p class="agent-prompt">Your SFO flight is delayed 2h. I held a nonstop alternative.</p>
-
-        <div class="action-card" id="f-card">
-          <div class="madlibs-sentence">
-            <span class="ml-muted">Switch to</span>
-            <button class="inline-token mono" id="f-flight" type="button"><span class="token-text" id="f-flight-txt">${FLIGHTS[0].code}</span></button>
-            <span class="ml-muted">in</span>
-            <button class="inline-token" id="f-seat" type="button"><span class="token-text" id="f-seat-txt">${SEATS[0]}</span></button>
-            <span class="ml-muted">(<span class="mono" id="f-delta-txt">${FLIGHTS[0].delta}</span>).</span>
-          </div>
-
-          <div class="action-row" id="f-row">
-            <button class="pill-secondary" id="f-keep" type="button">Keep original</button>
-            <button class="pill-primary" id="f-confirm" type="button">
-              <span class="pill-label" id="f-label">Confirm switch (+$0)</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="bottom-slot" id="f-bottom">
-          <div class="quiet-composer" aria-hidden="true">${QUIET_COMPOSER_INNER}</div>
-          <div class="mini-reset-wrap">
-            <button class="mini-reset-link" id="f-reset" type="button">Reset</button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const root = canvasEl.querySelector('#f-root');
-    const card = canvasEl.querySelector('#f-card');
-    const row = canvasEl.querySelector('#f-row');
-    const flightBtn = canvasEl.querySelector('#f-flight');
-    const flightTxt = canvasEl.querySelector('#f-flight-txt');
-    const seatBtn = canvasEl.querySelector('#f-seat');
-    const seatTxt = canvasEl.querySelector('#f-seat-txt');
-    const deltaTxt = canvasEl.querySelector('#f-delta-txt');
-    const keepBtn = canvasEl.querySelector('#f-keep');
-    const confirmBtn = canvasEl.querySelector('#f-confirm');
-    const confirmLabel = canvasEl.querySelector('#f-label');
-    const bottom = canvasEl.querySelector('#f-bottom');
-
-    function resetFlight() {
-      clearTimeout(timer);
-      state.status = 'idle';
-      card.classList.remove('confirmed', 'dismissed');
-      row.classList.remove('morphed');
-      confirmBtn.classList.remove('paid', 'processing');
-      flightBtn.disabled = false;
-      seatBtn.disabled = false;
-      keepBtn.textContent = 'Keep original';
-      bottom.classList.remove('show-reset');
-      morphPillLabel(confirmLabel, `Confirm switch (${FLIGHTS[state.flightIdx].delta})`);
+      });
     }
 
-    flightBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.flightIdx = (state.flightIdx + 1) % FLIGHTS.length;
-      const f = FLIGHTS[state.flightIdx];
-      morphText(flightTxt, f.code);
-      deltaTxt.textContent = f.delta;
-      morphPillLabel(confirmLabel, `Confirm switch (${f.delta})`);
-    });
+    function startSequence() {
+      clearAll();
+      state.phase = 'running';
+      state.branches.forEach((b) => { b.status = 'running'; b.time = '0.4s'; });
+      render();
 
-    seatBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.seatIdx = (state.seatIdx + 1) % SEATS.length;
-      morphText(seatTxt, SEATS[state.seatIdx]);
-    });
+      timers.push(setTimeout(() => { state.branches[0].status = 'done'; state.branches[0].time = '2.4s'; render(); }, 600));
+      timers.push(setTimeout(() => { state.branches[1].status = 'done'; state.branches[1].time = '3.1s'; render(); }, 1000));
+      timers.push(setTimeout(() => { state.branches[2].status = 'done'; state.branches[2].time = '4.2s'; state.phase = 'conflict'; render(); }, 1450));
+    }
 
-    keepBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      const kept = card.classList.toggle('dismissed');
-      keepBtn.textContent = kept ? 'Kept' : 'Keep original';
-    });
+    startSequence();
+    return clearAll;
+  }
 
-    confirmBtn.addEventListener('click', () => {
-      if (state.status !== 'idle') return;
-      state.status = 'rebooking';
-      card.classList.remove('dismissed');
-      flightBtn.disabled = true;
-      seatBtn.disabled = true;
-      row.classList.add('morphed');
-      confirmBtn.classList.add('processing');
-      morphPillLabel(confirmLabel, `<span class="btn-spinner"></span> Updating pass...`);
+  /* -------------------- VARIATION 3: 12-AGENT SWARM RAIL -------------------- */
+  function mountSwarm12() {
+    let intervalId = null;
+    const stopLoop = () => {
+      if (intervalId) clearInterval(intervalId);
+      intervalId = null;
+    };
 
-      timer = setTimeout(() => {
-        state.status = 'confirmed';
-        triggerConfirmEffect(card, confirmBtn, root);
-        morphPillLabel(confirmLabel, `${CHECK_DRAW_SVG} Boarding pass updated · ${FLIGHTS[state.flightIdx].gate}`);
-        bottom.classList.add('show-reset');
-      }, 450);
-    });
+    const LABELS = [
+      'US Pricing', 'EU GDPR', 'JP Reviews', 'KR Bench',
+      'GitHub Issues', 'SEC Filings', 'Latency Probe', 'SDK Docs',
+      'Changelog', 'Discord Pulse', 'SOC2 Audit', 'Competitors',
+    ];
 
-    canvasEl.querySelector('#f-reset').addEventListener('click', resetFlight);
-    return () => clearTimeout(timer);
+    let paused = false;
+    let pinnedIndex = null;
+    let tick = 0;
+    let agents = [];
+
+    function initAgents() {
+      tick = 0;
+      paused = false;
+      pinnedIndex = null;
+      agents = LABELS.map((name, i) => ({
+        id: `A${String(i + 1).padStart(2, '0')}`,
+        name,
+        status: i < 4 ? 'running' : 'queued',
+        progress: i < 4 ? 14 : 0,
+        speed: 9 + ((i * 7) % 11),
+        willRetry: i === 5,
+        retried: false,
+        step: i < 4 ? `Fetching ${name.toLowerCase()}...` : 'Queued for worker slot',
+      }));
+    }
+
+    function render() {
+      const doneCount = agents.filter((a) => a.status === 'done').length;
+      const runCount = agents.filter((a) => a.status === 'running' || a.status === 'retrying').length;
+
+      const spotlight = [];
+      if (pinnedIndex !== null) spotlight.push(agents[pinnedIndex]);
+      for (const a of agents) {
+        if (spotlight.length >= 3) break;
+        if (a !== agents[pinnedIndex] && (a.status === 'retrying' || a.status === 'running')) spotlight.push(a);
+      }
+      if (spotlight.length < 3) {
+        for (const a of agents) {
+          if (spotlight.length >= 3) break;
+          if (!spotlight.includes(a) && a.status === 'done') spotlight.push(a);
+        }
+      }
+
+      canvasEl.innerHTML = `
+        <div class="run-outer-card">
+          <div class="run-header">
+            <div class="run-header-left">
+              <div class="run-app-icon">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <circle cx="4" cy="4" r="1.6" fill="white"/><circle cx="12" cy="4" r="1.6" fill="#60a5fa"/>
+                  <circle cx="4" cy="12" r="1.6" fill="#34c759"/><circle cx="12" cy="12" r="1.6" fill="white"/>
+                </svg>
+              </div>
+              <div>
+                <div class="run-title">12-Agent Audit Swarm</div>
+                <div class="run-subtitle">Bounded height · max 3 spotlight</div>
+              </div>
+            </div>
+            <div class="run-header-right">
+              <div class="status-pill" style="${doneCount === 12 ? 'background:rgba(52,199,89,0.12);color:#15803d;' : ''}">
+                <span class="status-dot" style="${doneCount === 12 || paused ? 'animation:none;' : ''}"></span>
+                <span>${doneCount === 12 ? '12/12 Done' : paused ? 'Paused' : `${runCount} active`}</span>
+              </div>
+              <button class="run-action-btn" id="vc-pause" type="button">${doneCount === 12 ? 'Reset' : paused ? 'Resume' : 'Pause'}</button>
+            </div>
+          </div>
+
+          <div class="run-inner-card">
+            <div class="swarm-label">
+              <span>Click any node to pin</span>
+              <span class="mono">${doneCount} / 12</span>
+            </div>
+
+            <div class="swarm-matrix">
+              ${agents
+                .map(
+                  (a, idx) => `
+                  <button class="swarm-cell ${a.status} ${pinnedIndex === idx ? 'pinned' : ''}" data-cell="${idx}" type="button" title="${a.id} · ${a.name}">${a.id}</button>
+                `
+                )
+                .join('')}
+            </div>
+
+            <div class="swarm-label" style="margin-top:8px;">
+              <span>Active Spotlight · Max 3</span>
+              <span class="mono">${pinnedIndex !== null ? `Pinned ${agents[pinnedIndex].id}` : 'Auto'}</span>
+            </div>
+
+            <div class="branch-tree" style="margin-top:4px;padding-left:18px;">
+              ${spotlight
+                .map((a) => {
+                  const icon =
+                    a.status === 'done'
+                      ? `<span class="check-circle">${CHECK_SVG}</span>`
+                      : a.status === 'retrying'
+                      ? `<span class="check-circle" style="background:#ff3b30;font-size:10px;">!</span>`
+                      : `<span class="ring-spinner"></span>`;
+                  return `
+                    <div class="branch-item ${a.status === 'done' ? 'done' : ''}">
+                      <div class="branch-head">
+                        <div class="branch-title-wrap">
+                          <span class="step-icon-slot">${icon}</span>
+                          <span class="branch-title"><code style="font-size:11px;margin-right:6px;color:#0071e3;">${a.id}</code>${a.name}</span>
+                        </div>
+                        <span class="branch-timer">${Math.min(100, Math.round(a.progress))}%</span>
+                      </div>
+                      <div class="branch-substeps" style="padding-top:3px;">
+                        <div class="substep-line ${a.status === 'retrying' ? 'error' : ''}">${a.step}</div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="run-footer">
+            <div class="footer-metrics">
+              <span>Agents <strong>12</strong></span>
+              <span class="f-sep">·</span>
+              <span>Height <strong>Bounded</strong></span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      canvasEl.querySelector('#vc-pause')?.addEventListener('click', () => {
+        if (doneCount === 12) startLoop();
+        else { paused = !paused; render(); }
+      });
+
+      canvasEl.querySelectorAll('[data-cell]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.cell);
+          pinnedIndex = pinnedIndex === idx ? null : idx;
+          render();
+        });
+      });
+    }
+
+    function stepSwarm() {
+      if (paused) return;
+      tick += 1;
+      const activeNow = agents.filter((a) => a.status === 'running' || a.status === 'retrying').length;
+      if (activeNow < 4) {
+        const nextQueued = agents.find((a) => a.status === 'queued');
+        if (nextQueued) {
+          nextQueued.status = 'running';
+          nextQueued.step = `Scanning ${nextQueued.name.toLowerCase()}...`;
+        }
+      }
+
+      for (const a of agents) {
+        if (a.status === 'running') {
+          a.progress += a.speed;
+          if (a.willRetry && !a.retried && a.progress >= 45) {
+            a.status = 'retrying';
+            a.retried = true;
+            a.step = '! Rate limited (429), retrying...';
+          } else if (a.progress >= 100) {
+            a.progress = 100;
+            a.status = 'done';
+            a.step = `✓ Verified ${a.name} & archived`;
+          }
+        } else if (a.status === 'retrying' && tick % 3 === 0) {
+          a.status = 'running';
+          a.step = 'Retried after 429 · resuming...';
+        }
+      }
+
+      render();
+      if (agents.every((a) => a.status === 'done')) stopLoop();
+    }
+
+    function startLoop() {
+      stopLoop();
+      initAgents();
+      render();
+      intervalId = setInterval(stepSwarm, 420);
+    }
+
+    startLoop();
+    return stopLoop;
   }
 
   function activate(key) {
     if (activeCleanup) activeCleanup();
-    if (key === 'meeting') activeCleanup = mountMeeting();
-    else if (key === 'deploy') activeCleanup = mountDeploy();
-    else if (key === 'flight') activeCleanup = mountFlight();
+    activeKey = key;
+    if (key === 'code-review') activeCleanup = mountCodeReview();
+    else if (key === 'due-diligence') activeCleanup = mountDueDiligence();
+    else if (key === 'swarm-12') activeCleanup = mountSwarm12();
   }
 
-  return { activate };
+  return { activate, getActive: () => activeKey };
 }

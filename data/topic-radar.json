@@ -128,7 +128,13 @@
       },
       "primitiveIdea": "Raw Diff Noise → Semantic Conflict Card → Tactile Pick & Instant Convergence",
       "upgradeAngle": "补齐「合并后即时语义影响高亮 + 一键回滚单块决策」，并举一反三到配置中心 Diff 审批、多 Agent 观点冲突裁决与合同条款修订",
-      "status": "new"
+      "status": "picked",
+      "buildConversationId": "391b3b40-aad3-419e-adeb-adbc5791ccdf",
+      "buildStartedAt": "2026-12-23T12:59:01.319Z",
+      "buildState": "DONE",
+      "builtCaseId": "004",
+      "builtLiveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/004-git-merge-graph/",
+      "buildError": ""
     },
     {
       "id": "2123364229495632098",

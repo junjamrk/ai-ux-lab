@@ -17,7 +17,7 @@
 
 ---
 
-## Reply 1（主推发出 1–3 分钟后发布）
+## Reply 1
 
 🔗 在线直接动手点（1:1 复现 + Studio Pro + 3 个 60fps 跨场景变体）：
 https://junjamrk.github.io/ai-ux-lab/cases/004-git-merge-graph/
