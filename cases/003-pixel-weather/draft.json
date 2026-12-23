@@ -7,7 +7,7 @@
   "quotedTweetUrl": "https://x.com/AadiChowdhury7/status/2135593746108387464",
   "quotedAuthor": "@AadiChowdhury7",
   "demoVideoRelPath": "cases/003-pixel-weather/demo.mp4",
-  "mainTweet": "评论区全在问「这个像素天气小组件在哪下载」，但它目前只是条 9 秒概念视频——我直接用纯 Web 1:1 复刻出来了，现在就能动手拖着玩：\n\n4×4 Bayer 像素抖动天空 + 湖面实时倒影 + 3pm 暴雨雷电反色闪光 + 顶部像素数字滚轮 + 底部 24 小时变体滑块（太阳/雨滴/弯月）👇\n\n还顺手补了生产级 Studio Pro 模式，并把这套引擎举一反三成 3 个新场景（潮汐灯塔 / AI 算力负载 / 书桌专注力）\n\n纯英文在线可玩永久链接放首评 🧵",
+  "mainTweet": "评论区全在问「这个像素天气小组件在哪下载」，但它目前只是条 9 秒概念视频——现在就能动手拖着玩：\n还补了 Studio Pro 模式，并增加多个新场景（潮汐灯塔 / AI 算力负载 / 书桌专注力）\nhttps://junjamrk.github.io/ai-ux-lab/cases/003-pixel-weather/\n在线可玩永久链接放首评 🧵\n",
   "replies": [
     "🔗 在线直接动手拖着玩（1:1 复现 + Studio Pro + 3 个 60fps 像素变体）：\nhttps://junjamrk.github.io/ai-ux-lab/cases/003-pixel-weather/\n\n📦 开源源码（零依赖 Canvas 4×4 Bayer 抖动引擎）：\nhttps://github.com/junjamrk/ai-ux-lab\n\n拆解一下为什么这条像素天气让人上瘾、落进生产要避哪 2 个坑，以及怎么举一反三 👇",
     "原版 @AadiChowdhury7 最戳人的 4 个微交互细节：\n\n1️⃣ 4×4 Bayer 有序抖动：不是普通渐变色，每个天空/湖面像素都带复古像素颗粒感\n2️⃣ 固定地标放大时间感：山峰、湖边木屋、小船和芦苇全程不动，拖动时间轴时木屋暖灯在黄昏自动点亮、湖面倒影随波晃动\n3️⃣ 像素数字滚轮：右上角温度用 1px 描边点阵字 + 垂直弹簧槽位滚动，复古但丝滑\n4️⃣ 底部滑块会变形：24 小时柱状图上滑块随天气自动切换成像素太阳 / 云朵 / 雨滴 / 弯月",
