@@ -1,17 +1,24 @@
 # AI UX Lab — 深度交互策展、Web 复现与举一反三实验室
 
+> **在线体验（Live Web Lab）**：https://junjamrk.github.io/ai-ux-lab/
+>
 > 不止于“转一段 10 秒概念视频 + 一句直接抄作业”。
-> 我们把顶级海外 Design Engineering & AI UX 案例，系统化打造成 **一手溯源 · 5 层深度拆解 · 1:1 可交互 Web 复现（含生产排雷对比）· 3 大跨场景举一反三原型 · X + GitHub 双线资产**。
+> 我们把顶级海外 Design Engineering & AI UX 案例，系统化打造成 **一手溯源 · 5 层深度拆解 · 1:1 可交互 Web 复现（含生产排雷对比）· 3 大跨场景举一反三原型 · 自动录制 1080p 视频 · 防风控一键分发工作流**。
 
-## 快速启动本地 Web 实验室
-
-零外部依赖，直接用 Node 启动：
+## 一键工作流（录制 + 部署 + 零风控 X 发布）
 
 ```bash
+# 本地启动交互实验室
 node scripts/serve.mjs
+
+# 端到端一键流水线：自动录 1080p MP4 → GitHub Pages 自动上线 → 唤起官方 X Web Intent
+node scripts/workflow.mjs --open
+
+# 仅重录 1080p 高清对比视频（H.264 High / yuv420p / 30fps / faststart）
+node scripts/record-demo.mjs
 ```
 
-浏览器打开：`http://127.0.0.1:4180`
+详细防风控策略与可选官方 X API v2 自动发布脚本见：[docs/SAFE_PUBLISHING.md](docs/SAFE_PUBLISHING.md) · [scripts/publish-x-api.mjs](scripts/publish-x-api.mjs)
 
 ## 已完成标杆样板
 
