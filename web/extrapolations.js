@@ -1,34 +1,14 @@
 /* ==========================================================================
-   3 Interactive Cross-Domain Extrapolation Prototypes (Apple Minimal Stage)
+   3 Interactive Cross-Domain Variations (100% Pure English, Apple Minimal)
    ========================================================================== */
 
 const CHECK_SVG = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3 4.8 8.6 9.5 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-export function createExtrapolationsController(canvasEl, captionEl, taglineEl, showToast) {
+export function createExtrapolationsController(canvasEl) {
   let activeKey = 'code-review';
   let activeCleanup = null;
 
-  const META = {
-    'code-review': {
-      tagline: '解决单分支失败阻断：保留已通过的 3 路缓存，内联一键热修复仅重跑安全分支',
-      caption: '在真实 AI Coding / CI 场景里，安全漏洞必须暂停等待确认，但不能让其他通过的检查白跑。点击分支里的 Apply AI Patch 体验局部热重跑。',
-    },
-    'due-diligence': {
-      tagline: '解决多 Agent 结论打架：显性暴露证据冲突，让用户在收敛卡中直接切换权重',
-      caption: '当官方文档（99.99% SLA）与社区实测（3 次宕机）正面冲突时，直接弹出证据对质卡，点击下方两个权重按钮观察结论与置信度实时重算。',
-    },
-    'swarm-12': {
-      tagline: '解决高并发高度爆炸：12 格微热力矩阵总览 + 锁定最多 3 条焦点槽，总高度稳态定格',
-      caption: '并发从 3 扩到 12 时不再无限拉长页面。点击上方矩阵里的任意编号（如 A05）可立即钉选到焦点槽查看细节，顶栏控制按钮全程 0px 零漂移。',
-    },
-  };
-
-  function updateCopy(key) {
-    taglineEl.textContent = META[key].tagline;
-    captionEl.textContent = META[key].caption;
-  }
-
-  /* -------------------- VARIANT A: PR PARALLEL GUARD -------------------- */
+  /* -------------------- VARIATION 1: PR PARALLEL GUARD -------------------- */
   function mountCodeReview() {
     let timers = [];
     const clearAll = () => {
@@ -160,7 +140,6 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
       state.branches[1].step = 'Applying parameterized patch & re-scanning AST...';
       state.branches[1].time = '0.6s';
       render();
-      showToast('仅热重跑 Security 单分支');
 
       timers.push(
         setTimeout(() => {
@@ -189,7 +168,7 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
     return clearAll;
   }
 
-  /* -------------------- VARIANT B: CONFLICT-AWARE DUE DILIGENCE -------------------- */
+  /* -------------------- VARIATION 2: CONFLICT-AWARE DUE DILIGENCE -------------------- */
   function mountDueDiligence() {
     let timers = [];
     const clearAll = () => {
@@ -210,8 +189,8 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
     function render() {
       const verdict =
         state.policy === 'conservative'
-          ? { confidence: '89%', headline: '暂缓全量迁移：先做双活灰度，合同追加宕机赔付条款' }
-          : { confidence: '68%', headline: '有条件采用：锁定 12 个月折扣 + 自建跨区只读灾备' };
+          ? { confidence: '89%', headline: 'Defer full migration: run dual-write pilot & add outage SLA credits' }
+          : { confidence: '68%', headline: 'Conditional adoption: lock 12-mo discount + build read-replica fallback' };
 
       canvasEl.innerHTML = `
         <div class="run-outer-card">
@@ -275,22 +254,22 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
                 ? `
                   <div class="conflict-card">
                     <div class="conflict-head">
-                      <span>⚠ 证据冲突（Branch 1 vs Branch 3）</span>
+                      <span>⚠ Evidence Conflict (Branch 1 vs Branch 3)</span>
                       <span class="mono">Confidence ${verdict.confidence}</span>
                     </div>
                     <div class="conflict-cols">
                       <div class="conflict-side">
-                        <strong>官方 SLA</strong>
-                        宣称 99.99% 可用性与零停机切换
+                        <strong>Claim A · Official SLA</strong>
+                        Promises 99.99% uptime with zero-downtime failover
                       </div>
                       <div class="conflict-side">
-                        <strong>社区故障记录</strong>
-                        近半年 3 次跨区宕机（最长 2.4h）
+                        <strong>Evidence B · Status Logs</strong>
+                        3 regional outages in H2 2026 (up to 2.4h write impact)
                       </div>
                     </div>
                     <div class="weight-pills">
-                      <button class="weight-btn ${state.policy === 'conservative' ? 'active' : ''}" data-policy="conservative" type="button">优先采信实测宕机</button>
-                      <button class="weight-btn ${state.policy === 'balanced' ? 'active' : ''}" data-policy="balanced" type="button">平衡价格与赔付条款</button>
+                      <button class="weight-btn ${state.policy === 'conservative' ? 'active' : ''}" data-policy="conservative" type="button">Prioritize Observed Uptime</button>
+                      <button class="weight-btn ${state.policy === 'balanced' ? 'active' : ''}" data-policy="balanced" type="button">Balance Cost &amp; SLA Credits</button>
                     </div>
                   </div>
                   <div class="answer-section">
@@ -319,7 +298,6 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
         btn.addEventListener('click', () => {
           state.policy = btn.dataset.policy;
           render();
-          showToast('已按新权重重算置信度');
         });
       });
     }
@@ -339,7 +317,7 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
     return clearAll;
   }
 
-  /* -------------------- VARIANT C: 12-AGENT SWARM RAIL -------------------- */
+  /* -------------------- VARIATION 3: 12-AGENT SWARM RAIL -------------------- */
   function mountSwarm12() {
     let intervalId = null;
     const stopLoop = () => {
@@ -417,7 +395,7 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
 
           <div class="run-inner-card">
             <div class="swarm-label">
-              <span>点击任意节点钉选</span>
+              <span>Click any node to pin</span>
               <span class="mono">${doneCount} / 12</span>
             </div>
 
@@ -432,7 +410,7 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
             </div>
 
             <div class="swarm-label" style="margin-top:8px;">
-              <span>Active Spotlight（最多 3 槽）</span>
+              <span>Active Spotlight · Max 3</span>
               <span class="mono">${pinnedIndex !== null ? `Pinned ${agents[pinnedIndex].id}` : 'Auto'}</span>
             </div>
 
@@ -536,7 +514,6 @@ export function createExtrapolationsController(canvasEl, captionEl, taglineEl, s
   function activate(key) {
     if (activeCleanup) activeCleanup();
     activeKey = key;
-    updateCopy(key);
     if (key === 'code-review') activeCleanup = mountCodeReview();
     else if (key === 'due-diligence') activeCleanup = mountDueDiligence();
     else if (key === 'swarm-12') activeCleanup = mountSwarm12();

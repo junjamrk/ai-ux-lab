@@ -1,58 +1,47 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Parallel Run — AI UX Lab</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%231d1d1f'/><circle cx='8' cy='8' r='3.2' fill='%230071e3'/></svg>" />
+  <title>AI UX Lab — Parallel Run</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Minimal Apple Translucent Top Bar -->
+    <!-- Minimal Apple Top Bar: Logo + Name + Two Views Only -->
     <header class="apple-nav">
       <div class="apple-nav-inner">
-        <a class="nav-brand" href="#repro">AI UX Lab</a>
+        <div class="brand-lockup">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect width="24" height="24" rx="6.5" fill="#1d1d1f"/>
+              <circle cx="8.5" cy="8.5" r="2.2" fill="#ffffff"/>
+              <circle cx="15.5" cy="8.5" r="2.2" fill="#0071e3"/>
+              <circle cx="8.5" cy="15.5" r="2.2" fill="#ffffff" fill-opacity="0.4"/>
+              <circle cx="15.5" cy="15.5" r="2.2" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="brand-name">AI UX Lab</span>
+        </div>
 
-        <nav class="nav-segmented" role="tablist" aria-label="视图切换">
-          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">复现</button>
-          <button class="nav-pill" role="tab" aria-selected="false" data-tab="teardown">拆解</button>
-          <button class="nav-pill" role="tab" aria-selected="false" data-tab="extrapolations">举一反三</button>
+        <nav class="nav-segmented" role="tablist" aria-label="View switcher">
+          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">Reproduction</button>
+          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations">Variations</button>
         </nav>
 
-        <a class="nav-credit" href="https://x.com/a1x45h/status/2131767029338366428" target="_blank" rel="noreferrer">
-          原帖 @a1x45h ↗
-        </a>
+        <div class="nav-spacer" aria-hidden="true"></div>
       </div>
     </header>
 
     <main class="page-main">
-      <!-- ==================== TAB 1: REPRODUCTION STAGE ==================== -->
+      <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
       <section class="tab-panel active" id="panel-lab" role="tabpanel">
-        <div class="hero-copy">
-          <h1>多 Agent 并行研究</h1>
-          <p>1:1 交互复现与生产级零漂移修复对比</p>
-        </div>
-
-        <!-- Clean Centered Mode Switcher + Subtle Drift Pill -->
-        <div class="mode-bar">
-          <div class="apple-segmented" role="group" aria-label="原版与修复版切换">
-            <button class="seg-item active" id="btn-mode-original" data-mode="original" type="button">原版复现</button>
-            <button class="seg-item" id="btn-mode-fixed" data-mode="fixed" type="button">生产修复版</button>
-          </div>
-
-          <div class="drift-indicator" id="drift-pill" title="Stop 按钮相对初始位置的纵向位移">
-            <span class="drift-dot"></span>
-            <span class="drift-text" id="drift-value">Stop 位移 0 px</span>
-          </div>
-        </div>
-
-        <!-- Centered Gallery Stage -->
-        <div class="apple-stage">
-          <!-- Optional X-Ray State Bar -->
+        <div class="center-stage">
+          <!-- Optional X-Ray Strip -->
           <div class="xray-strip hidden" id="xray-banner">
             <span class="xray-badge" id="xray-state-name">PLANNING</span>
-            <div class="xray-nodes" id="xray-track">
+            <div class="xray-nodes">
               <span class="fsm-step" data-fsm="planning">Planning</span>
               <span class="fsm-sep">›</span>
               <span class="fsm-step" data-fsm="fanout">Fan-Out</span>
@@ -67,7 +56,7 @@
             </div>
           </div>
 
-          <!-- Faithful Research Run Card -->
+          <!-- Parallel Run Card -->
           <div class="run-outer-card" id="run-outer-card">
             <div class="run-header">
               <div class="run-header-left">
@@ -89,11 +78,11 @@
                   <span class="status-dot"></span>
                   <span id="run-status-text">Planning</span>
                 </div>
-                <button class="run-action-btn anchored-btn hidden" id="run-btn-anchored" type="button">Stop</button>
+                <button class="run-action-btn hidden" id="run-btn-anchored" type="button">Stop</button>
               </div>
             </div>
 
-            <div class="run-inner-card" id="run-inner-card">
+            <div class="run-inner-card">
               <div class="query-row">
                 <span class="query-bullet">•</span>
                 <span>Which e-bike under $2,000 suits a 15 km hilly commute?</span>
@@ -138,50 +127,37 @@
             </div>
           </div>
 
-          <!-- Apple Floating Minimal Micro-Control Capsule -->
-          <div class="floating-dock" role="toolbar" aria-label="播放控制">
-            <button class="dock-btn" id="ctrl-replay" type="button">↻ 重播</button>
-            <button class="dock-btn" id="ctrl-pause" type="button">暂停</button>
+          <!-- Minimal Floating Dock -->
+          <div class="floating-dock" role="toolbar" aria-label="Controls">
+            <div class="mini-seg" role="group" aria-label="Layout mode">
+              <button class="mini-seg-btn active" id="btn-mode-original" data-mode="original" type="button">Original</button>
+              <button class="mini-seg-btn" id="btn-mode-fixed" data-mode="fixed" type="button">Fixed</button>
+            </div>
+            <span class="drift-chip" id="drift-pill">0px</span>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="ctrl-speed" type="button" title="切换播放速度">1.0x</button>
-            <span class="dock-sep"></span>
-            <button class="dock-btn toggle" id="btn-xray" type="button">状态透视</button>
-            <button class="dock-btn toggle active" id="btn-ratelimit" type="button">限流自愈</button>
+            <button class="dock-btn" id="ctrl-replay" type="button">Replay</button>
+            <button class="dock-btn" id="ctrl-pause" type="button">Pause</button>
+            <button class="dock-btn mono" id="ctrl-speed" type="button">1.0x</button>
+            <button class="dock-btn toggle" id="btn-xray" type="button">X-Ray</button>
           </div>
-
-          <p class="stage-footnote">完成后点击任意分支的 <code>›</code> 可展开查看过程与来源</p>
         </div>
       </section>
 
-      <!-- ==================== TAB 2: APPLE EDITORIAL TEARDOWN ==================== -->
-      <section class="tab-panel" id="panel-teardown" role="tabpanel">
-        <div class="editorial-wrap" id="teardown-content"></div>
-      </section>
-
-      <!-- ==================== TAB 3: 3 INTERACTIVE EXTRAPOLATIONS ==================== -->
-      <section class="tab-panel" id="panel-extrapolations" role="tabpanel">
-        <div class="hero-copy compact">
-          <h1>同一个原语，三次进化</h1>
-          <p id="extrap-tagline">分别补齐原版的局部阻断、多源冲突与高并发爆炸三个生产盲区</p>
-        </div>
-
-        <div class="mode-bar">
-          <div class="apple-segmented" role="tablist" aria-label="举一反三切换">
-            <button class="seg-item active" data-extrap="code-review" type="button">代码审查热修复</button>
-            <button class="seg-item" data-extrap="due-diligence" type="button">尽调冲突裁决</button>
-            <button class="seg-item" data-extrap="swarm-12" type="button">12-Agent 集群</button>
+      <!-- ==================== VIEW 2: VARIATIONS ==================== -->
+      <section class="tab-panel" id="panel-variations" role="tabpanel">
+        <div class="center-stage">
+          <div class="variation-pills" role="tablist" aria-label="Variations">
+            <button class="var-pill active" data-extrap="code-review" type="button">PR Guard</button>
+            <button class="var-pill" data-extrap="due-diligence" type="button">Due Diligence</button>
+            <button class="var-pill" data-extrap="swarm-12" type="button">12-Agent Swarm</button>
           </div>
-        </div>
 
-        <div class="apple-stage extrap-stage">
           <div id="extrap-canvas" class="extrap-slot"></div>
-          <div id="extrap-caption" class="extrap-caption"></div>
         </div>
       </section>
     </main>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

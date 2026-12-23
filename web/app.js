@@ -1,4 +1,3 @@
-import { TEARDOWN_DATA } from './content.js';
 import { createExtrapolationsController } from './extrapolations.js';
 
 const ICONS = {
@@ -30,21 +29,15 @@ const BRANCH_SPECS = [
     id: 'battery',
     title: 'Check real-world battery range',
     finishAt: 6.8,
-    finishFastAt: 5.0,
     summary: 'All 3 cover 30 km on one charge',
     sources: ['reddit.com/r/ebikes/range', 'commuterbike.org/30km', 'velatrail.com/battery'],
-    stepsWithLimit: [
+    steps: [
       { at: 1.25, icon: 'search', text: 'Sca#nning ow^er r@nge...', tone: 'scramble' },
       { at: 1.8, icon: 'search', text: 'Searching owner range reports' },
       { at: 2.8, icon: 'alert', text: 'Rate limited, retrying', tone: 'error' },
       { at: 4.0, icon: 'retry', text: 'Retried after rate limit', tone: 'recovered' },
       { at: 4.9, icon: 'doc', text: 'Reading 4 long-term tests' },
       { at: 5.8, icon: 'chart', text: 'Estimating range for 30 km a day' },
-    ],
-    stepsNoLimit: [
-      { at: 1.25, icon: 'search', text: 'Searching owner range reports' },
-      { at: 2.6, icon: 'doc', text: 'Reading 4 long-term tests' },
-      { at: 3.8, icon: 'chart', text: 'Estimating range for 30 km a day' },
     ],
   },
   {
@@ -67,27 +60,12 @@ const ANSWER_POINTS = [
   'It costs $1,849 with a 2-year warranty',
 ];
 
-const toastEl = document.getElementById('toast');
-let toastTimer = null;
-function showToast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
-}
-
-function copyText(text, label = '已复制') {
-  navigator.clipboard?.writeText(text).then(() => showToast(label)).catch(() => showToast(label));
-}
-
-function escapeHtml(str) {
-  return str.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
+const TOTAL_DURATION = 11.9;
+const WRITE_START = 7.2;
 
 const lab = {
   mode: 'original',
   speed: 1,
-  rateLimitEnabled: true,
   xrayEnabled: false,
   staggerMs: 80,
   t: 0,
@@ -119,29 +97,22 @@ const els = {
   btnFooter: document.getElementById('run-btn-footer'),
   btnAnchored: document.getElementById('run-btn-anchored'),
   driftPill: document.getElementById('drift-pill'),
-  driftValue: document.getElementById('drift-value'),
   xrayBanner: document.getElementById('xray-banner'),
   xrayStateName: document.getElementById('xray-state-name'),
   xraySteps: Array.from(document.querySelectorAll('.fsm-step')),
   ctrlPause: document.getElementById('ctrl-pause'),
   ctrlSpeed: document.getElementById('ctrl-speed'),
   btnXray: document.getElementById('btn-xray'),
-  btnRateLimit: document.getElementById('btn-ratelimit'),
 };
-
-const getTotalDuration = () => (lab.rateLimitEnabled ? 11.9 : 9.6);
-const getWriteStart = () => (lab.rateLimitEnabled ? 7.2 : 5.4);
-const getBranchFinish = (spec) => (spec.id === 'battery' && !lab.rateLimitEnabled ? spec.finishFastAt : spec.finishAt);
-const getBranchSteps = (spec) => (spec.id === 'battery' ? (lab.rateLimitEnabled ? spec.stepsWithLimit : spec.stepsNoLimit) : spec.steps);
 
 function computeFsm(t) {
   if (lab.aborted) return { id: 'done', name: 'ABORTED' };
   if (t < 1.1) return { id: 'planning', name: 'PLANNING' };
-  if (lab.rateLimitEnabled && t >= 2.8 && t < 4.1) return { id: 'retry', name: 'SELF-HEAL' };
+  if (t >= 2.8 && t < 4.1) return { id: 'retry', name: 'SELF-HEAL' };
   if (t < 4.3) return { id: 'fanout', name: 'FAN-OUT' };
-  if (t < getWriteStart()) return { id: 'collapse', name: 'COLLAPSE' };
-  if (t < getTotalDuration()) return { id: 'writing', name: 'STREAM' };
-  return { id: 'done', name: 'COMPLETED' };
+  if (t < WRITE_START) return { id: 'collapse', name: 'COLLAPSE' };
+  if (t < TOTAL_DURATION) return { id: 'writing', name: 'STREAM' };
+  return { id: 'done', name: 'DONE' };
 }
 
 function measureStopDrift() {
@@ -154,13 +125,13 @@ function measureStopDrift() {
   if (Math.abs(delta) > Math.abs(lab.maxDriftPx)) lab.maxDriftPx = delta;
 
   if (lab.mode === 'fixed') {
-    els.driftValue.textContent = 'Stop 锚定 0 px';
+    els.driftPill.textContent = '0px';
     els.driftPill.classList.remove('drifting');
     els.driftPill.classList.add('locked');
     els.btnFooter.classList.remove('pulse-warn');
   } else {
     const sign = delta > 0 ? '+' : '';
-    els.driftValue.textContent = `Stop 位移 ${sign}${delta} px（峰值 +${Math.abs(lab.maxDriftPx)} px）`;
+    els.driftPill.textContent = `${sign}${delta}px`;
     const isDrifting = Math.abs(delta) > 8;
     els.driftPill.classList.toggle('drifting', isDrifting);
     els.driftPill.classList.remove('locked');
@@ -170,9 +141,7 @@ function measureStopDrift() {
 
 function renderLab() {
   const t = lab.t;
-  const total = getTotalDuration();
-  const writeStart = getWriteStart();
-  const isDone = t >= total || lab.aborted;
+  const isDone = t >= TOTAL_DURATION || lab.aborted;
 
   els.xrayBanner.classList.toggle('hidden', !lab.xrayEnabled);
   els.btnFooter.classList.toggle('hidden', lab.mode === 'fixed');
@@ -182,7 +151,7 @@ function renderLab() {
   els.btnFooter.textContent = actionText;
   els.btnAnchored.textContent = actionText;
 
-  const workingCount = BRANCH_SPECS.filter((s) => t >= 1.1 && t < getBranchFinish(s)).length;
+  const workingCount = BRANCH_SPECS.filter((s) => t >= 1.1 && t < s.finishAt).length;
   if (isDone) {
     els.statusPill.classList.add('cleared');
   } else {
@@ -202,22 +171,20 @@ function renderLab() {
 
   const branchKey = BRANCH_SPECS.map((spec, idx) => {
     const enterAt = 1.1 + (idx * lab.staggerMs) / 1000;
-    const finishAt = getBranchFinish(spec);
-    return `${t >= enterAt}:${t >= finishAt}:${getBranchSteps(spec).filter((st) => t >= st.at).length}:${lab.expandedBranches.has(spec.id)}`;
+    return `${t >= enterAt}:${t >= spec.finishAt}:${spec.steps.filter((st) => t >= st.at).length}:${lab.expandedBranches.has(spec.id)}`;
   }).join('|');
 
-  const answerProgress = t < writeStart ? 0 : Math.min(4, Math.floor(((t - writeStart) / (total - writeStart)) * 4.4) + 1);
-  const renderKey = `${branchKey}#${answerProgress}#${isDone}#${lab.rateLimitEnabled}`;
+  const answerProgress = t < WRITE_START ? 0 : Math.min(4, Math.floor(((t - WRITE_START) / (TOTAL_DURATION - WRITE_START)) * 4.4) + 1);
+  const renderKey = `${branchKey}#${answerProgress}#${isDone}`;
 
   if (renderKey !== lab.lastRenderKey) {
     lab.lastRenderKey = renderKey;
     els.branchTree.innerHTML = BRANCH_SPECS.map((spec, idx) => {
       const enterAt = 1.1 + (idx * lab.staggerMs) / 1000;
-      const finishAt = getBranchFinish(spec);
       const entered = t >= enterAt;
-      const finished = t >= finishAt;
+      const finished = t >= spec.finishAt;
       const manualOpen = lab.expandedBranches.has(spec.id);
-      const steps = getBranchSteps(spec).filter((st) => t >= st.at);
+      const steps = spec.steps.filter((st) => t >= st.at);
       const showSubsteps = (!finished && entered) || (finished && manualOpen);
 
       return `
@@ -265,7 +232,7 @@ function renderLab() {
       });
     });
 
-    if (t >= writeStart) {
+    if (t >= WRITE_START) {
       els.answerCollapse.classList.add('open');
       els.answerIcon.innerHTML = isDone && !lab.aborted ? `<span class="check-circle">${ICONS.check}</span>` : `<span class="ring-spinner"></span>`;
       els.answerHeaderLabel.textContent = isDone && !lab.aborted ? 'Answer' : 'Writing answer';
@@ -280,13 +247,13 @@ function renderLab() {
 
   BRANCH_SPECS.forEach((spec) => {
     const el = els.branchTree.querySelector(`[data-timer-for="${spec.id}"]`);
-    if (el) el.textContent = `${Math.max(0, Math.min(t, getBranchFinish(spec))).toFixed(1)}s`;
+    if (el) el.textContent = `${Math.max(0, Math.min(t, spec.finishAt)).toFixed(1)}s`;
   });
 
-  const clampedT = Math.min(t, total);
+  const clampedT = Math.min(t, TOTAL_DURATION);
   els.metricTime.textContent = `${clampedT.toFixed(1)}s`;
-  els.metricSources.textContent = String(t < 1.3 ? 0 : Math.min(15, Math.floor(((clampedT - 1.2) / (writeStart - 1.2)) * 15)));
-  const tokensK = t < 1.1 ? 0 : Math.min(17.6, ((clampedT - 1.0) / (total - 1.0)) * 17.6);
+  els.metricSources.textContent = String(t < 1.3 ? 0 : Math.min(15, Math.floor(((clampedT - 1.2) / (WRITE_START - 1.2)) * 15)));
+  const tokensK = t < 1.1 ? 0 : Math.min(17.6, ((clampedT - 1.0) / (TOTAL_DURATION - 1.0)) * 17.6);
   els.metricTokens.textContent = tokensK < 0.1 ? '0' : `${tokensK.toFixed(1)}k`;
 
   const fsm = computeFsm(t);
@@ -309,10 +276,10 @@ function tickFrame(ts) {
 
   if (lab.running && !lab.aborted) {
     lab.t += dt * lab.speed;
-    if (lab.t >= getTotalDuration()) {
-      lab.t = getTotalDuration();
+    if (lab.t >= TOTAL_DURATION) {
+      lab.t = TOTAL_DURATION;
       lab.running = false;
-      els.ctrlPause.textContent = '继续';
+      els.ctrlPause.textContent = 'Play';
     }
     renderLab();
   }
@@ -327,102 +294,12 @@ function resetLab(autoPlay = true) {
   lab.baselineStopTop = null;
   lab.maxDriftPx = 0;
   lab.lastRenderKey = '';
-  els.ctrlPause.textContent = autoPlay ? '暂停' : '继续';
+  els.ctrlPause.textContent = autoPlay ? 'Pause' : 'Play';
   renderLab();
 }
 
-/* ==================== Tab 2: Minimal Editorial Teardown ==================== */
-function renderTeardown() {
-  const container = document.getElementById('teardown-content');
-  let activeCode = 0;
-
-  const paint = () => {
-    const curCode = TEARDOWN_DATA.codeSnippets[activeCode];
-    container.innerHTML = `
-      <div class="hero-copy compact">
-        <h1>为什么它值得拆，但不能直接照抄</h1>
-        <p>${TEARDOWN_DATA.primitive}</p>
-      </div>
-
-      <section class="editorial-section">
-        <div class="eyebrow">Production Gotchas</div>
-        <h2>落进真实产品前，必须修掉的 3 个坑</h2>
-        <div class="bento-3">
-          ${TEARDOWN_DATA.productionFlaws
-            .map(
-              (f) => `
-              <div class="bento-tile">
-                <h3>${f.title}</h3>
-                <p>${f.problem}</p>
-                <div class="bento-fix">修复：${f.fix}</div>
-              </div>
-            `
-            )
-            .join('')}
-        </div>
-      </section>
-
-      <section class="editorial-section">
-        <div class="eyebrow">Choreography</div>
-        <h2>11.9 秒微动效编排</h2>
-        <div class="minimal-list">
-          ${TEARDOWN_DATA.timeline
-            .map(
-              (r) => `
-              <div class="minimal-row">
-                <div class="minimal-time">${r.time}</div>
-                <div class="minimal-desc">
-                  <strong>${r.title}</strong>
-                  <span>${r.detail}</span>
-                </div>
-              </div>
-            `
-            )
-            .join('')}
-        </div>
-      </section>
-
-      <section class="editorial-section">
-        <div class="eyebrow">Primitives</div>
-        <h2>可直接带走的 3 段生产代码原语</h2>
-        <div class="code-tabs">
-          ${TEARDOWN_DATA.codeSnippets
-            .map((c, idx) => `<button class="code-tab ${idx === activeCode ? 'active' : ''}" data-cidx="${idx}" type="button">${c.label}</button>`)
-            .join('')}
-        </div>
-        <div class="mac-code">
-          <div class="mac-code-bar">
-            <span>${curCode.filename}</span>
-            <button class="copy-pill" id="copy-cur-code" type="button">Copy</button>
-          </div>
-          <pre><code>${escapeHtml(curCode.code)}</code></pre>
-        </div>
-      </section>
-    `;
-
-    container.querySelectorAll('[data-cidx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCode = Number(btn.dataset.cidx);
-        paint();
-      });
-    });
-
-    container.querySelector('#copy-cur-code')?.addEventListener('click', () => {
-      copyText(curCode.code, `已复制 ${curCode.filename}`);
-    });
-  };
-
-  paint();
-}
-
-/* ==================== Navigation & Controls ==================== */
 function wireEvents() {
-  const extrapCtrl = createExtrapolationsController(
-    document.getElementById('extrap-canvas'),
-    document.getElementById('extrap-caption'),
-    document.getElementById('extrap-tagline'),
-    showToast
-  );
+  const extrapCtrl = createExtrapolationsController(document.getElementById('extrap-canvas'));
   let extrapMounted = false;
 
   document.querySelectorAll('.nav-pill').forEach((btn) => {
@@ -435,7 +312,7 @@ function wireEvents() {
       document.querySelectorAll('.tab-panel').forEach((p) => {
         p.classList.toggle('active', p.id === `panel-${target}`);
       });
-      if (target === 'extrapolations' && !extrapMounted) {
+      if (target === 'variations' && !extrapMounted) {
         extrapMounted = true;
         extrapCtrl.activate('code-review');
       }
@@ -458,12 +335,12 @@ function wireEvents() {
   });
 
   const onStopOrReset = () => {
-    if (lab.t >= getTotalDuration() || lab.aborted) {
+    if (lab.t >= TOTAL_DURATION || lab.aborted) {
       resetLab(true);
     } else {
       lab.aborted = true;
       lab.running = false;
-      els.ctrlPause.textContent = '继续';
+      els.ctrlPause.textContent = 'Play';
       lab.lastRenderKey = '';
       renderLab();
     }
@@ -473,9 +350,9 @@ function wireEvents() {
 
   document.getElementById('ctrl-replay').addEventListener('click', () => resetLab(true));
   els.ctrlPause.addEventListener('click', () => {
-    if (lab.t >= getTotalDuration() || lab.aborted) { resetLab(true); return; }
+    if (lab.t >= TOTAL_DURATION || lab.aborted) { resetLab(true); return; }
     lab.running = !lab.running;
-    els.ctrlPause.textContent = lab.running ? '暂停' : '继续';
+    els.ctrlPause.textContent = lab.running ? 'Pause' : 'Play';
   });
 
   const SPEEDS = [1, 1.5, 2, 0.5];
@@ -490,15 +367,9 @@ function wireEvents() {
     els.btnXray.classList.toggle('active', lab.xrayEnabled);
     renderLab();
   });
-
-  els.btnRateLimit.addEventListener('click', () => {
-    lab.rateLimitEnabled = !lab.rateLimitEnabled;
-    els.btnRateLimit.classList.toggle('active', lab.rateLimitEnabled);
-    resetLab(true);
-  });
 }
 
-/* ==================== Auto-Director Studio Recording Mode (?demo=1) ==================== */
+/* ==================== Auto-Director Recording Mode (?demo=1, Pure English) ==================== */
 function initDemoDirector() {
   if (new URLSearchParams(location.search).get('demo') !== '1') return;
   document.body.classList.add('demo-mode');
@@ -516,7 +387,7 @@ function initDemoDirector() {
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  const moveCursorTo = async (el, holdMs = 380) => {
+  const moveCursorTo = async (el, holdMs = 360) => {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const x = Math.round(rect.left + rect.width / 2 - 12);
@@ -529,7 +400,7 @@ function initDemoDirector() {
 
   const clickWithCursor = async (el, postMs = 240) => {
     if (!el) return;
-    await moveCursorTo(el, 360);
+    await moveCursorTo(el, 350);
     cursor.classList.add('clicking');
     await wait(100);
     el.click();
@@ -541,54 +412,51 @@ function initDemoDirector() {
     lab.mode = 'original';
     lab.speed = 2.0;
     lab.xrayEnabled = false;
-    lab.rateLimitEnabled = true;
     els.ctrlSpeed.textContent = '2.0x';
     els.btnXray.classList.remove('active');
-    els.btnRateLimit.classList.add('active');
     document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === 'original'));
     document.querySelector('[data-tab="lab"]').click();
     resetLab(true);
 
-    setCaption('01 · 原版暗坑', '底部 Stop 按钮随高度上下乱跳（实测漂移超 380px）');
-    await wait(600);
-    await moveCursorTo(els.btnFooter, 550);
-    await wait(700);
+    setCaption('ORIGINAL', 'Stop button drifts vertically as branches expand');
+    await wait(550);
+    await moveCursorTo(els.btnFooter, 520);
+    await wait(650);
     await moveCursorTo(els.btnFooter, 500);
-    await wait(850);
-    await moveCursorTo(els.btnFooter, 550);
-    await wait(700);
+    await wait(800);
+    await moveCursorTo(els.btnFooter, 500);
+    await wait(650);
 
-    setCaption('02 · 生产修复版', 'Stop 锚定顶栏 0px 零漂移 · 状态透视 · 点击分支查溯源');
-    await clickWithCursor(document.getElementById('btn-mode-fixed'), 220);
-    await clickWithCursor(els.btnXray, 220);
-    await moveCursorTo(els.btnAnchored, 550);
+    setCaption('FIXED', 'Anchored Stop (0px drift) · X-Ray FSM · Clickable Sources');
+    await clickWithCursor(document.getElementById('btn-mode-fixed'), 200);
+    await clickWithCursor(els.btnXray, 200);
+    await moveCursorTo(els.btnAnchored, 520);
     await wait(4400);
     const doneBranch = document.querySelector('.branch-item.done');
-    if (doneBranch) await clickWithCursor(doneBranch, 1050);
+    if (doneBranch) await clickWithCursor(doneBranch, 1000);
 
-    setCaption('03 · 举一反三 A', 'AI 代码审查局部阻断 → 一键热修复仅重跑安全单分支');
-    await clickWithCursor(document.querySelector('[data-tab="extrapolations"]'), 1850);
+    setCaption('VARIATION 01', 'PR Guard · Inline AI patch & single-branch re-run');
+    await clickWithCursor(document.querySelector('[data-tab="variations"]'), 1850);
     const patchBtn = document.getElementById('va-apply-fix');
-    if (patchBtn) await clickWithCursor(patchBtn, 1500);
+    if (patchBtn) await clickWithCursor(patchBtn, 1450);
 
-    setCaption('04 · 举一反三 B', '官方 SLA vs 实测宕机冲突 → 证据对质实时切换裁决权重');
-    await clickWithCursor(document.querySelector('[data-extrap="due-diligence"]'), 1650);
+    setCaption('VARIATION 02', 'Due Diligence · Evidence conflict & live weight toggle');
+    await clickWithCursor(document.querySelector('[data-extrap="due-diligence"]'), 1600);
     const b1 = document.querySelector('[data-policy="balanced"]');
     if (b1) await clickWithCursor(b1, 700);
     const b2 = document.querySelector('[data-policy="conservative"]');
     if (b2) await clickWithCursor(b2, 700);
 
-    setCaption('05 · 举一反三 C', '12-Agent 集群调度 → 点阵矩阵 + 最多 3 槽定高防爆炸');
+    setCaption('VARIATION 03', '12-Agent Swarm · Bounded height & pinnable matrix');
     await clickWithCursor(document.querySelector('[data-extrap="swarm-12"]'), 1000);
     const cellA05 = document.querySelector('[data-cell="4"]');
-    if (cellA05) await clickWithCursor(cellA05, 1200);
+    if (cellA05) await clickWithCursor(cellA05, 1150);
 
     return 'DEMO_DIRECTOR_FINISHED';
   };
 }
 
 wireEvents();
-renderTeardown();
 resetLab(true);
 initDemoDirector();
 requestAnimationFrame(tickFrame);
