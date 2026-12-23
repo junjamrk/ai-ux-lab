@@ -78,5 +78,40 @@
       "teardown": "cases/001-parallel-agent-run/TEARDOWN.md",
       "xThread": "cases/001-parallel-agent-run/X_THREAD.md"
     }
+  },
+  {
+    "id": "002",
+    "slug": "non-conversational-ui",
+    "title": "Non-Conversational UI — Inline Action Cards",
+    "subtitle": "Sentence-as-Control inline payment & confirmation card with Safe Guard hold-to-pay + 3 variations",
+    "stage": "published",
+    "featured": true,
+    "createdAt": "2026-12-23",
+    "primitive": "Sentence-as-Control → Inline Token Swap → Single-Morph Spatial Confirmation",
+    "discoveredVia": "Tier 3 X Advanced Search Radar (independent of @guanmo_ai)",
+    "originalSource": {
+      "authorName": "Raksha T",
+      "handle": "@rakshaa_t",
+      "studio": "raksha.design",
+      "url": "https://x.com/rakshaa_t/status/2129582928070144492",
+      "publishedAt": "2026-12-06T22:25:00+08:00",
+      "text": "/component study for non-conversational ui",
+      "metricsSnapshot": {
+        "views": 39200,
+        "likes": 1050,
+        "bookmarks": 1223,
+        "reposts": 45,
+        "replies": 26,
+        "bookmarkToLikeRatio": 1.16
+      }
+    },
+    "productionBugsIdentified": [
+      "Single-Tap Irreversible Payment (no slip prevention or undo window before charging real card)"
+    ],
+    "extrapolations": [
+      { "id": "meeting", "title": "Meeting Pulse", "domain": "Calendar / Async Collaboration" },
+      { "id": "deploy", "title": "Deploy Guard", "domain": "AI DevOps / Production Rollout" },
+      { "id": "flight", "title": "Flight Rebook", "domain": "Consumer Travel Agent" }
+    ]
   }
 ]

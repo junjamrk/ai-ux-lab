@@ -19,8 +19,22 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const WORKBENCH_DIR = path.join(ROOT, 'workbench');
 const WEB_DIR = path.join(ROOT, 'web');
-const DRAFT_PATH = path.join(ROOT, 'cases/001-parallel-agent-run/draft.json');
-const THREAD_MD_PATH = path.join(ROOT, 'cases/001-parallel-agent-run/X_THREAD.md');
+const ACTIVE_CONFIG = path.join(ROOT, 'cases/active.json');
+
+function getActiveCasePaths() {
+  let relDir = 'cases/001-parallel-agent-run';
+  if (fs.existsSync(ACTIVE_CONFIG)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(ACTIVE_CONFIG, 'utf8'));
+      if (cfg.activeCaseDir) relDir = cfg.activeCaseDir;
+    } catch {}
+  }
+  const caseDir = path.join(ROOT, relDir);
+  return {
+    draftPath: path.join(caseDir, 'draft.json'),
+    threadMdPath: path.join(caseDir, 'X_THREAD.md'),
+  };
+}
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.WORKBENCH_PORT || 4310);
@@ -40,10 +54,12 @@ const MIME = {
 let activeJob = null;
 
 function readDraft() {
-  return JSON.parse(fs.readFileSync(DRAFT_PATH, 'utf8'));
+  const { draftPath } = getActiveCasePaths();
+  return JSON.parse(fs.readFileSync(draftPath, 'utf8'));
 }
 
 function writeDraft(next) {
+  const { draftPath, threadMdPath } = getActiveCasePaths();
   const current = readDraft();
   const merged = {
     ...current,
@@ -51,7 +67,7 @@ function writeDraft(next) {
     replies: Array.isArray(next.replies) ? next.replies : current.replies,
     quotedTweetUrl: typeof next.quotedTweetUrl === 'string' ? next.quotedTweetUrl : current.quotedTweetUrl,
   };
-  fs.writeFileSync(DRAFT_PATH, JSON.stringify(merged, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(draftPath, JSON.stringify(merged, null, 2) + '\n', 'utf8');
 
   // Keep X_THREAD.md synchronized
   const md = [
@@ -77,7 +93,7 @@ function writeDraft(next) {
       '',
     ]),
   ].join('\n');
-  fs.writeFileSync(THREAD_MD_PATH, md, 'utf8');
+  fs.writeFileSync(threadMdPath, md, 'utf8');
   return merged;
 }
 

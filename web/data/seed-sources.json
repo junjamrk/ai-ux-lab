@@ -9,6 +9,14 @@
   },
   "tier1_creators": [
     {
+      "handle": "@rakshaa_t",
+      "name": "Raksha T",
+      "affiliation": "raksha.design",
+      "focus": ["Non-Conversational AI UI", "Inline Action Cards", "Conceptual Prototypes"],
+      "whyFollow": "Case #002 原作者（Tier 3 雷达独立挖掘）；非对话式 Agent 交互收藏赞比高达 116%",
+      "profileUrl": "https://x.com/rakshaa_t"
+    },
+    {
       "handle": "@a1x45h",
       "name": "Akash Dey",
       "affiliation": "calcutta.studio",

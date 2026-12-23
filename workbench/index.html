@@ -492,7 +492,7 @@
 
         <div class="field-block">
           <div class="field-head">
-            <span>主推文案（零外链 · 自动引用 @a1x45h）</span>
+            <span id="main-tweet-label">主推文案（零外链）</span>
             <span class="field-sub" id="char-count">0 字</span>
           </div>
           <textarea id="input-main" rows="7"></textarea>
@@ -604,6 +604,7 @@
       state = await res.json();
 
       $('cloud-link').href = state.draft.liveUrl;
+      $('main-tweet-label').textContent = `主推文案（零外链 · 自动引用 ${state.draft.quotedAuthor || ''}）`;
 
       if (!preserveInputs) {
         $('input-main').value = state.draft.mainTweet || '';
