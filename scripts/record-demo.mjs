@@ -27,7 +27,7 @@ function parseArgs(argv) {
     out: path.join(ROOT, 'cases/001-parallel-agent-run/demo.mp4'),
     width: 1280,
     height: 720,
-    fps: 18,
+    fps: 26,
     port: 9245,
   };
   for (let i = 2; i < argv.length; i++) {

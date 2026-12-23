@@ -1,20 +1,27 @@
-import { createExtrapolationsController } from './extrapolations.js';
+import {
+  createExtrapolationsController,
+  attachSlidingThumb,
+  morphText,
+  morphPillLabel,
+} from './extrapolations.js';
 
-const CHECK_SVG = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5 6.5 11.5 12.8 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHECK_DRAW_SVG = `<svg class="check-draw" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4 6.4 11.6 12.9 4.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const state = {
   mode: 'original', // 'original' | 'safe'
   card: 'Amex 1009',
   cardShort: 'Amex',
   popoverOpen: false,
-  status: 'idle', // 'idle' | 'paid' | 'dismissed'
+  status: 'idle', // 'idle' | 'processing' | 'paid' | 'dismissed'
   undoSec: 0,
   undoTimer: null,
+  confirmTimer: null,
   holdRaf: null,
   holdStart: 0,
 };
 
 const els = {
+  reproRoot: document.getElementById('repro-root'),
   payCard: document.getElementById('pay-card'),
   cardTokenBtn: document.getElementById('card-token-btn'),
   cardTokenLabel: document.getElementById('card-token-label'),
@@ -24,80 +31,87 @@ const els = {
   btnPay: document.getElementById('btn-pay'),
   btnPayLabel: document.getElementById('btn-pay-label'),
   holdFill: document.getElementById('pay-hold-fill'),
-  prompt: document.getElementById('repro-prompt'),
 };
+
+// Upgrade cardTokenLabel into slot-morph span
+els.cardTokenLabel.classList.add('token-text');
+// Remove .hidden so popover uses smooth opacity/scale/blur transition via .open
+els.cardPopover.classList.remove('hidden');
 
 function clearTimers() {
   clearInterval(state.undoTimer);
+  clearTimeout(state.confirmTimer);
   state.undoTimer = null;
+  state.confirmTimer = null;
   cancelAnimationFrame(state.holdRaf);
   state.holdRaf = null;
 }
 
-function renderRepro() {
-  const isPaid = state.status === 'paid';
-  const isDismissed = state.status === 'dismissed';
-
-  els.payCard.classList.toggle('confirmed', isPaid);
-  els.payCard.classList.toggle('dismissed', isDismissed);
-  els.actionRow.classList.toggle('morphed', isPaid);
-  els.cardTokenBtn.disabled = isPaid;
-  els.cardTokenLabel.textContent = state.card;
-  els.cardPopover.classList.toggle('hidden', !state.popoverOpen || isPaid);
-  els.cardTokenBtn.setAttribute('aria-expanded', String(state.popoverOpen && !isPaid));
-
+function syncPopover() {
+  const show = state.popoverOpen && state.status === 'idle';
+  els.cardPopover.classList.toggle('open', show);
+  els.cardTokenBtn.setAttribute('aria-expanded', String(show));
   els.cardPopover.querySelectorAll('.pop-item').forEach((item) => {
     item.classList.toggle('active', item.dataset.card === state.card);
   });
-
-  if (isPaid) {
-    els.holdFill.style.width = '0%';
-    els.btnPay.classList.add('paid');
-    const canUndo = state.mode === 'safe' && state.undoSec > 0;
-    els.btnPay.classList.toggle('undoable', canUndo);
-
-    els.btnPayLabel.innerHTML = `${CHECK_SVG} Paid with ${state.cardShort}`;
-
-    const existingUndo = els.btnPay.querySelector('.undo-inline-btn');
-    if (canUndo) {
-      if (existingUndo) {
-        existingUndo.textContent = `Undo (${state.undoSec}s)`;
-      } else {
-        const undoBtn = document.createElement('span');
-        undoBtn.className = 'undo-inline-btn';
-        undoBtn.textContent = `Undo (${state.undoSec}s)`;
-        undoBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          resetRepro();
-        });
-        els.btnPay.appendChild(undoBtn);
-      }
-    } else if (existingUndo) {
-      existingUndo.remove();
-    }
-  } else {
-    els.btnPay.classList.remove('paid', 'undoable');
-    els.btnPay.querySelector('.undo-inline-btn')?.remove();
-    els.btnPayLabel.textContent = state.mode === 'safe' ? 'Hold to pay $84.20' : 'Pay $84.20';
-    els.btnNotNow.textContent = isDismissed ? 'Snoozed' : 'Not now';
-  }
 }
 
-function completePayment() {
+function completePayment(instantMorph = false) {
+  if (state.status === 'processing' || state.status === 'paid') return;
   clearTimers();
   state.popoverOpen = false;
-  state.status = 'paid';
-  if (state.mode === 'safe') {
-    state.undoSec = 5;
-    renderRepro();
-    state.undoTimer = setInterval(() => {
-      state.undoSec -= 1;
-      renderRepro();
-      if (state.undoSec <= 0) clearInterval(state.undoTimer);
-    }, 1000);
+  syncPopover();
+  els.payCard.classList.remove('dismissed');
+  els.cardTokenBtn.disabled = true;
+  els.actionRow.classList.add('morphed');
+
+  const finalize = () => {
+    state.status = 'paid';
+    els.holdFill.style.width = '0%';
+    els.payCard.classList.add('confirmed', 'bump');
+    els.btnPay.classList.remove('processing');
+    els.btnPay.classList.add('paid', 'sheen');
+    els.reproRoot.classList.add('pulse-orb');
+    setTimeout(() => {
+      els.payCard.classList.remove('bump');
+      els.btnPay.classList.remove('sheen');
+      els.reproRoot.classList.remove('pulse-orb');
+    }, 700);
+
+    morphPillLabel(els.btnPayLabel, `${CHECK_DRAW_SVG} Paid with ${state.cardShort}`);
+
+    if (state.mode === 'safe') {
+      state.undoSec = 5;
+      els.btnPay.classList.add('undoable');
+      const undoBtn = document.createElement('span');
+      undoBtn.className = 'undo-inline-btn';
+      undoBtn.textContent = `Undo (${state.undoSec}s)`;
+      undoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetRepro();
+      });
+      els.btnPay.appendChild(undoBtn);
+
+      state.undoTimer = setInterval(() => {
+        state.undoSec -= 1;
+        if (state.undoSec <= 0) {
+          clearInterval(state.undoTimer);
+          els.btnPay.classList.remove('undoable');
+          undoBtn.remove();
+        } else {
+          undoBtn.textContent = `Undo (${state.undoSec}s)`;
+        }
+      }, 1000);
+    }
+  };
+
+  if (instantMorph) {
+    finalize();
   } else {
-    state.undoSec = 0;
-    renderRepro();
+    state.status = 'processing';
+    els.btnPay.classList.add('processing');
+    morphPillLabel(els.btnPayLabel, `<span class="btn-spinner"></span> Authorizing...`);
+    state.confirmTimer = setTimeout(finalize, 380);
   }
 }
 
@@ -107,18 +121,25 @@ function resetRepro() {
   state.popoverOpen = false;
   state.undoSec = 0;
   els.holdFill.style.width = '0%';
-  renderRepro();
+  els.payCard.classList.remove('confirmed', 'dismissed', 'bump');
+  els.actionRow.classList.remove('morphed');
+  els.cardTokenBtn.disabled = false;
+  els.btnPay.classList.remove('paid', 'undoable', 'processing', 'sheen');
+  els.btnPay.querySelector('.undo-inline-btn')?.remove();
+  els.btnNotNow.textContent = 'Not now';
+  morphPillLabel(els.btnPayLabel, state.mode === 'safe' ? 'Hold to pay $84.20' : 'Pay $84.20');
+  syncPopover();
 }
 
 function startHold() {
   if (state.status !== 'idle' || state.mode !== 'safe') return;
-  const DURATION = 620;
+  const DURATION = 600;
   state.holdStart = performance.now();
   const step = (now) => {
     const pct = Math.min(100, ((now - state.holdStart) / DURATION) * 100);
     els.holdFill.style.width = `${pct}%`;
     if (pct >= 100) {
-      completePayment();
+      completePayment(true);
     } else {
       state.holdRaf = requestAnimationFrame(step);
     }
@@ -138,6 +159,16 @@ function wireEvents() {
   const extrapCtrl = createExtrapolationsController(document.getElementById('extrap-canvas'));
   let extrapMounted = false;
 
+  const syncNavThumb = attachSlidingThumb(document.querySelector('.nav-segmented'), '.nav-pill');
+  const syncModeThumb = attachSlidingThumb(document.querySelector('.mini-seg'), '.mini-seg-btn');
+  const syncVarThumb = attachSlidingThumb(document.querySelector('.variation-pills'), '.var-pill');
+
+  window.addEventListener('resize', () => {
+    syncNavThumb(true);
+    syncModeThumb(true);
+    syncVarThumb(true);
+  });
+
   document.querySelectorAll('.nav-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
@@ -145,12 +176,18 @@ function wireEvents() {
         b.classList.toggle('active', b === btn);
         b.setAttribute('aria-selected', String(b === btn));
       });
+      syncNavThumb(false);
       document.querySelectorAll('.tab-panel').forEach((p) => {
         p.classList.toggle('active', p.id === `panel-${target}`);
       });
-      if (target === 'variations' && !extrapMounted) {
-        extrapMounted = true;
-        extrapCtrl.activate('meeting');
+      if (target === 'variations') {
+        requestAnimationFrame(() => syncVarThumb(true));
+        if (!extrapMounted) {
+          extrapMounted = true;
+          extrapCtrl.activate('meeting');
+        }
+      } else {
+        requestAnimationFrame(() => syncModeThumb(true));
       }
     });
   });
@@ -158,6 +195,7 @@ function wireEvents() {
   document.querySelectorAll('[data-extrap]').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('[data-extrap]').forEach((b) => b.classList.toggle('active', b === btn));
+      syncVarThumb(false);
       extrapCtrl.activate(btn.dataset.extrap);
     });
   });
@@ -166,6 +204,7 @@ function wireEvents() {
     btn.addEventListener('click', () => {
       state.mode = btn.dataset.mode;
       document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+      syncModeThumb(false);
       resetRepro();
     });
   });
@@ -174,7 +213,7 @@ function wireEvents() {
     e.stopPropagation();
     if (state.status !== 'idle') return;
     state.popoverOpen = !state.popoverOpen;
-    renderRepro();
+    syncPopover();
   });
 
   els.cardPopover.querySelectorAll('.pop-item').forEach((item) => {
@@ -183,25 +222,28 @@ function wireEvents() {
       state.card = item.dataset.card;
       state.cardShort = item.dataset.short;
       state.popoverOpen = false;
-      renderRepro();
+      morphText(els.cardTokenLabel, state.card);
+      syncPopover();
     });
   });
 
   document.addEventListener('click', () => {
     if (state.popoverOpen) {
       state.popoverOpen = false;
-      renderRepro();
+      syncPopover();
     }
   });
 
   els.btnNotNow.addEventListener('click', () => {
+    if (state.status !== 'idle' && state.status !== 'dismissed') return;
     state.status = state.status === 'dismissed' ? 'idle' : 'dismissed';
-    renderRepro();
+    els.payCard.classList.toggle('dismissed', state.status === 'dismissed');
+    els.btnNotNow.textContent = state.status === 'dismissed' ? 'Snoozed' : 'Not now';
   });
 
   els.btnPay.addEventListener('click', () => {
     if (state.status !== 'idle') return;
-    if (state.mode === 'original') completePayment();
+    if (state.mode === 'original') completePayment(false);
   });
 
   els.btnPay.addEventListener('pointerdown', startHold);
@@ -229,7 +271,7 @@ function initDemoDirector() {
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  const moveCursorTo = async (el, holdMs = 360) => {
+  const moveCursorTo = async (el, holdMs = 380) => {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const x = Math.round(rect.left + rect.width / 2 - 12);
@@ -240,9 +282,9 @@ function initDemoDirector() {
     await wait(holdMs);
   };
 
-  const clickWithCursor = async (el, postMs = 300) => {
+  const clickWithCursor = async (el, postMs = 360) => {
     if (!el) return;
-    await moveCursorTo(el, 360);
+    await moveCursorTo(el, 380);
     cursor.classList.add('clicking');
     await wait(110);
     el.click();
@@ -254,54 +296,59 @@ function initDemoDirector() {
     state.mode = 'original';
     state.card = 'Amex 1009';
     state.cardShort = 'Amex';
-    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === 'original'));
+    els.cardTokenLabel.textContent = state.card;
+    document.querySelector('[data-mode="original"]').click();
     document.querySelector('[data-tab="lab"]').click();
     resetRepro();
 
-    // 1. Original: inline token swap + instant morph pay
-    setCaption('REPRODUCTION', 'Inline card swap · Single-tap morph & ambient glow');
-    await wait(500);
-    await clickWithCursor(els.cardTokenBtn, 420);
+    // 1. Original: inline frosted popover + slot morph + liquid green bloom
+    setCaption('REPRODUCTION', 'Inline card swap · Liquid morph & ambient glow');
+    await wait(450);
+    await clickWithCursor(els.cardTokenBtn, 460);
     const appleCardOpt = els.cardPopover.querySelector('[data-card="Apple Card 4412"]');
-    if (appleCardOpt) await clickWithCursor(appleCardOpt, 360);
-    await clickWithCursor(els.btnPay, 1250);
+    if (appleCardOpt) await clickWithCursor(appleCardOpt, 450);
+    await clickWithCursor(els.btnPay, 1450);
 
-    // 2. Safe Guard upgrade: Hold-to-Pay + 5s Undo
-    setCaption('SAFE GUARD', 'Hold-to-confirm prevents accidental spend · 5s Undo');
-    await clickWithCursor(document.getElementById('btn-mode-safe'), 350);
+    // 2. Safe Guard: tactile hold-to-pay fill + 5s Undo
+    setCaption('SAFE GUARD', 'Hold-to-confirm prevents slips · 5s inline Undo');
+    await clickWithCursor(document.getElementById('btn-mode-safe'), 380);
     await moveCursorTo(els.btnPay, 260);
     cursor.classList.add('clicking');
     startHold();
-    await wait(720);
+    await wait(700);
     cursor.classList.remove('clicking');
     await wait(1150);
     const undoBtn = els.btnPay.querySelector('.undo-inline-btn');
-    if (undoBtn) await clickWithCursor(undoBtn, 600);
+    if (undoBtn) await clickWithCursor(undoBtn, 650);
 
-    // 3. Variation 1: Meeting Pulse
-    setCaption('VARIATION 01', 'Meeting Pulse · Quick ETA chips without typing');
-    await clickWithCursor(document.querySelector('[data-tab="variations"]'), 450);
-    await clickWithCursor(document.getElementById('m-late'), 350);
+    // 3. Variation 1: Meeting Pulse (smooth drawer + sliding ETA thumb + morph)
+    setCaption('VARIATION 01', 'Meeting Pulse · Fluid ETA drawer & morph confirm');
+    await clickWithCursor(document.querySelector('[data-tab="variations"]'), 520);
+    await clickWithCursor(document.getElementById('m-late'), 480);
+    const eta5 = document.querySelector('[data-eta="+5 min"]');
+    if (eta5) await clickWithCursor(eta5, 360);
     const eta10 = document.querySelector('[data-eta="+10 min"]');
-    if (eta10) await clickWithCursor(eta10, 260);
-    await clickWithCursor(document.getElementById('m-primary'), 1100);
+    if (eta10) await clickWithCursor(eta10, 340);
+    await clickWithCursor(document.getElementById('m-primary'), 1350);
 
-    // 4. Variation 2: Deploy Guard
-    setCaption('VARIATION 02', 'Deploy Guard · Inline canary swap + instant Rollback');
-    await clickWithCursor(document.querySelector('[data-extrap="deploy"]'), 420);
-    await clickWithCursor(document.getElementById('d-rollout'), 300);
-    await clickWithCursor(document.getElementById('d-deploy'), 1150);
+    // 4. Variation 2: Deploy Guard (slot-blur token swap + shift traffic + Rollback)
+    setCaption('VARIATION 02', 'Deploy Guard · Blur-slide canary swap & Rollback');
+    await clickWithCursor(document.querySelector('[data-extrap="deploy"]'), 520);
+    await clickWithCursor(document.getElementById('d-region'), 360);
+    await clickWithCursor(document.getElementById('d-rollout'), 420);
+    await clickWithCursor(document.getElementById('d-deploy'), 1450);
 
-    // 5. Variation 3: Flight Rebook
-    setCaption('VARIATION 03', 'Flight Rebook · Swap flight & seat inside one sentence');
-    await clickWithCursor(document.querySelector('[data-extrap="flight"]'), 420);
-    await clickWithCursor(document.getElementById('f-seat'), 300);
-    await clickWithCursor(document.getElementById('f-confirm'), 1200);
+    // 5. Variation 3: Flight Rebook (dual token morph + boarding pass bloom)
+    setCaption('VARIATION 03', 'Flight Rebook · Inline flight & seat swap');
+    await clickWithCursor(document.querySelector('[data-extrap="flight"]'), 520);
+    await clickWithCursor(document.getElementById('f-flight'), 360);
+    await clickWithCursor(document.getElementById('f-seat'), 380);
+    await clickWithCursor(document.getElementById('f-confirm'), 1400);
 
     return 'DEMO_DIRECTOR_FINISHED';
   };
 }
 
 wireEvents();
-renderRepro();
+syncPopover();
 initDemoDirector();

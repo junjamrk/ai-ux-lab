@@ -44,10 +44,9 @@ Implement inside `web/` (zero broken CDN dependencies, runs cleanly via `node sc
 
 ## Stage 4 — 3 Interactive Cross-Domain Extrapolations (`reproduced` → `extrapolated`)
 
-Build **3 genuinely interactive Web prototypes** (never static bullet text!) applying the extracted UX primitive to 3 distinct AI domains, where each prototype solves a harder engineering problem than the original:
-- **Variant A (Engineering / DevOps)**: Solve *partial failure + human-in-the-loop inline recovery*.
-- **Variant B (Research / Business Decision)**: Solve *conflicting multi-source evidence & confidence weighting*.
-- **Variant C (Scale / Swarm Systems)**: Solve *unbounded fan-out (10+ parallel agents) without vertical explosion*.
+Build **3 genuinely interactive pure-English Apple-minimalist Web prototypes** applying the extracted UX primitive to 3 distinct domains:
+- **Motion Parity Rule (MANDATORY)**: NEVER re-render `container.innerHTML = ...` on user clicks! Mount persistent DOM once per variation and mutate classes/attributes so every pill morph, sliding segmented thumb, blur-slide token swap, CSS Grid `0fr → 1fr` drawer, SVG stroke checkmark draw, specular sheen sweep, and ambient glow fade plays smoothly at 60/120fps.
+- **Public Showcase Hygiene**: Keep `web/` 100% pure English with only `[Logo] AI UX Lab` + `Reproduction | Variations` (no Chinese copy, no internal ops panels). Keep all Chinese publishing copy, MP4 audit, and 1-click publish controls strictly inside the localhost-only `workbench/`.
 
 ## Stage 5 — Auto-Record, Public Deploy & Zero-Risk Distribution (`extrapolated` → `published`)
 
