@@ -204,16 +204,18 @@ export async function fetchTier2GithubCandidates() {
     if (res.ok) {
       const json = await res.json();
       const items = Array.isArray(json) ? json : Array.isArray(json.cases) ? json.cases : [];
-      for (const item of items.slice(0, 25)) {
-        const url = item.sourceUrl || item.tweetUrl || item.url || item.originalUrl || '';
+      for (const item of items.slice(0, 30)) {
+        const url = item.source?.url || item.sourceUrl || item.tweetUrl || item.url || item.originalUrl || '';
         if (!url || !/(x\.com|twitter\.com)\/.+\/status\/\d+/i.test(url)) continue;
-        const author = item.author || item.handle || extractHandle(url);
+        const authorObj = typeof item.author === 'object' && item.author ? item.author : null;
+        const author = authorObj?.handle || (typeof item.author === 'string' ? item.author : '') || item.handle || extractHandle(url);
+        const authorName = authorObj?.name || item.authorName || author;
         found.push({
           url,
           authorHandle: author,
-          authorName: item.authorName || author,
-          title: item.title || item.name || item.slug || 'Upstream AI Motion Case',
-          summary: item.summary || item.description || 'Discovered via Tier 2 upstream awesome-ai-motion; trace primary tweet & comments before reproducing.',
+          authorName,
+          title: item.titleEn || item.title || item.name || item.slug || 'Upstream AI Motion Case',
+          summary: item.summary || item.summaryEn || item.description || 'Discovered via Tier 2 upstream awesome-ai-motion; trace primary tweet & comments before reproducing.',
           sourceTier: 'Tier 2',
           metrics: item.metrics || {},
           primitiveIdea: item.pattern || item.category || '',

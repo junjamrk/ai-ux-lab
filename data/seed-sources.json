@@ -9,6 +9,14 @@
   },
   "tier1_creators": [
     {
+      "handle": "@AadiChowdhury7",
+      "name": "aadi",
+      "affiliation": "Independent Design Engineer",
+      "focus": ["Pixel Art UI", "Tactile Widgets", "Atmospheric Micro-interactions"],
+      "whyFollow": "Case #003 原作者；4×4 Bayer 抖动像素天气交互小组件引发全网求下载",
+      "profileUrl": "https://x.com/AadiChowdhury7"
+    },
+    {
       "handle": "@rakshaa_t",
       "name": "Raksha T",
       "affiliation": "raksha.design",

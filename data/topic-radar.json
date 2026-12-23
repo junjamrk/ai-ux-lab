@@ -1,7 +1,155 @@
 {
   "schemaVersion": "1.0.0",
-  "lastScannedAt": null,
-  "lastRunSummary": "等待首次 3 小时雷达巡检运行（也可在此直接粘贴 X 链接或点击拉取 GitHub 上游线索）",
-  "scanCount": 0,
-  "candidates": []
+  "lastScannedAt": "2026-12-23T11:59:24.695Z",
+  "lastRunSummary": "首次试跑雷达完成：后台只读扫描 X 两条高级搜索公式，去重过滤后入池 7 条高分交互 Demo（6 条达 ≥80% 爆款收藏赞比，自动跳过已做 Case #002）",
+  "scanCount": 1,
+  "candidates": [
+    {
+      "id": "2127408337398780218",
+      "url": "https://x.com/rakshaa_t/status/2127408337398780218",
+      "authorHandle": "@rakshaa_t",
+      "authorName": "Raksha T",
+      "title": "Visual Daily Task Agent — Non-Conversational Agenda Card",
+      "summary": "个人 Agent 用可视化卡片流直接呈现今日任务，而非吐出一整面墙的长文本聊天回复。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-11-30T14:24:07.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 821,
+        "bookmarks": 1091,
+        "reposts": 31,
+        "bookmarkToLikeRatio": 1.33
+      },
+      "primitiveIdea": "Wall-of-Text Elimination → Visual Priority Stack → Tactile Inline Reschedule",
+      "upgradeAngle": "补齐任务冲突检测与「一键顺延 / 专注锁屏模式」，并举一反三到工单排期、PR Review 队列与健康日程",
+      "status": "new"
+    },
+    {
+      "id": "2112341539154542928",
+      "url": "https://x.com/arnestrickmann/status/2112341539154542928",
+      "authorHandle": "@arnestrickmann",
+      "authorName": "Arne Strickmann",
+      "title": "Ephemeral Micro-Widgets for Instant Agent Tasks",
+      "summary": "区别于长链路自主 Agent，聚焦“此刻立刻搞定一件小事”的按需瞬时微组件（Ephemeral Widgets）。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-10-20T00:34:02.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 532,
+        "bookmarks": 674,
+        "reposts": 19,
+        "bookmarkToLikeRatio": 1.27
+      },
+      "primitiveIdea": "Intent Prompt → Ephemeral Single-Purpose Micro-Widget → Auto-Dismiss Artifact",
+      "upgradeAngle": "补齐「组件参数可固化复用（Pin as Shortcut）」避免每次重新生成，并举一反三做汇率换算/SQL 过滤/审批微卡片",
+      "status": "new"
+    },
+    {
+      "id": "2130303993784234129",
+      "url": "https://x.com/pontusab/status/2130303993784234129",
+      "authorHandle": "@pontusab",
+      "authorName": "Pontus Abrahamsson",
+      "title": "OpenUI — Streamed DSL Patching for Live Generative UI",
+      "summary": "用极简 DSL + Zod Props 流式增量打补丁渲染 React 组件，Token 消耗减半且支持实时追加图表无闪烁刷新。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-12-08T14:10:25.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 485,
+        "bookmarks": 607,
+        "reposts": 15,
+        "bookmarkToLikeRatio": 1.25
+      },
+      "primitiveIdea": "Streamed AST Patch → Persistent Component Diff → Zero-Flash Live UI Mutation",
+      "upgradeAngle": "做「全量重渲闪烁版 vs 增量 Patch 丝滑版」A/B 对比，并举一反三到 BI 看板流式拼装、表单动态字段与代码 Diff 预览",
+      "status": "new"
+    },
+    {
+      "id": "2118853661040295997",
+      "url": "https://x.com/ctatedev/status/2118853661040295997",
+      "authorHandle": "@ctatedev",
+      "authorName": "Chris Tate",
+      "title": "@json-render/chat — Streaming Native Interactive Cards in Chat",
+      "summary": "模型边输出边流式渲染原生交互卡片（表格、字段、图表、操作按钮），同一套组件规范跨 Slack/Teams/Web 复用。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-11-06T23:50:53.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 4620,
+        "bookmarks": 5424,
+        "reposts": 257,
+        "bookmarkToLikeRatio": 1.17
+      },
+      "primitiveIdea": "Token Stream → Progressive Schema Hydration → Multi-Surface Native Card",
+      "upgradeAngle": "解决流式渲染最致命的「布局跳动与按钮提前可点误触」问题，加入骨架锁定 + 流式就绪门控，并迁移至飞书卡片/客服工单/监控告警",
+      "status": "new"
+    },
+    {
+      "id": "2115338588695269466",
+      "url": "https://x.com/KimAdams/status/2115338588695269466",
+      "authorHandle": "@KimAdams",
+      "authorName": "Kim Adams",
+      "title": "Intent-Organized Generative UI Flow",
+      "summary": "用“用户意图流”重构传统“功能菜单树”，界面根据当下上下文动态折叠无关功能、只浮出下一步关键决策。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-10-28T07:03:15.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 798,
+        "bookmarks": 853,
+        "reposts": 45,
+        "bookmarkToLikeRatio": 1.07
+      },
+      "primitiveIdea": "Feature-Tree Collapse → Intent Canvas → Context-Adaptive Progressive Disclosure",
+      "upgradeAngle": "解决动态界面“用户找不到昨天那个按钮（空间记忆丧失）”痛点，补一个固定回溯导航锚点 + 3 个高频 SaaS 迁移",
+      "status": "new"
+    },
+    {
+      "id": "2111519352503873866",
+      "url": "https://x.com/pitus_/status/2111519352503873866",
+      "authorHandle": "@pitus_",
+      "authorName": "Phil Pitus",
+      "title": "Generative UI #2 — Interactive Git Merge Conflict Resolver",
+      "summary": "把令人头皮发麻的 Git Merge Conflict 文本块变成极简可视化的交互卡片，丝滑切换保留分支并即时收敛冲突。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-10-17T18:06:58.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 2520,
+        "bookmarks": 2069,
+        "reposts": 119,
+        "bookmarkToLikeRatio": 0.82
+      },
+      "primitiveIdea": "Raw Diff Noise → Semantic Conflict Card → Tactile Pick & Instant Convergence",
+      "upgradeAngle": "补齐「合并后即时语义影响高亮 + 一键回滚单块决策」，并举一反三到配置中心 Diff 审批、多 Agent 观点冲突裁决与合同条款修订",
+      "status": "new"
+    },
+    {
+      "id": "2123364229495632098",
+      "url": "https://x.com/nitishkmrk/status/2123364229495632098",
+      "authorHandle": "@nitishkmrk",
+      "authorName": "Nitish Khagwal",
+      "title": "Multi-Step Fluid Micro-Interaction",
+      "summary": "多阶段丝滑状态演进微交互（持久化元素变形 + 弹性阻尼过渡），非常适合抽象为通用进度与确认原语。",
+      "sourceTier": "Tier 3",
+      "discoveredAt": "2026-11-19T10:34:17.000Z",
+      "lastSeenAt": "2026-12-23T11:59:24.695Z",
+      "metrics": {
+        "views": 0,
+        "likes": 333,
+        "bookmarks": 165,
+        "reposts": 12,
+        "bookmarkToLikeRatio": 0.5
+      },
+      "primitiveIdea": "Single Anchor Morph → Multi-Step Spring Choreography → Self-Settling Confirmation",
+      "upgradeAngle": "补齐「中断回退与异常重试态」，并迁移至支付验证、文件加密上传与 Agent 多步权限授权",
+      "status": "new"
+    }
+  ]
 }

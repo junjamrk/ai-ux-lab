@@ -1,354 +1,587 @@
 import {
-  createExtrapolationsController,
-  attachSlidingThumb,
-  morphText,
-  morphPillLabel,
-} from './extrapolations.js';
+  WEATHER_HOURS,
+  WEATHER_PALETTES,
+  TIDE_HOURS,
+  SERVER_HOURS,
+  FOCUS_HOURS,
+  renderWeatherScene,
+  renderTideScene,
+  renderServerScene,
+  renderFocusScene,
+  buildPixelGlyphSvg,
+  buildThumbIconSvg,
+  formatHourLabel,
+  getVarBarColor,
+  getVarMatColor,
+  clamp,
+} from './pixel-engine.js';
 
-const CHECK_DRAW_SVG = `<svg class="check-draw" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.4 6.4 11.6 12.9 4.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-const state = {
-  mode: 'original', // 'original' | 'safe'
-  card: 'Amex 1009',
-  cardShort: 'Amex',
-  popoverOpen: false,
-  status: 'idle', // 'idle' | 'processing' | 'paid' | 'dismissed'
-  undoSec: 0,
-  undoTimer: null,
-  confirmTimer: null,
-  holdRaf: null,
-  holdStart: 0,
-};
-
-const els = {
-  reproRoot: document.getElementById('repro-root'),
-  payCard: document.getElementById('pay-card'),
-  cardTokenBtn: document.getElementById('card-token-btn'),
-  cardTokenLabel: document.getElementById('card-token-label'),
-  cardPopover: document.getElementById('card-popover'),
-  actionRow: document.getElementById('pay-action-row'),
-  btnNotNow: document.getElementById('btn-not-now'),
-  btnPay: document.getElementById('btn-pay'),
-  btnPayLabel: document.getElementById('btn-pay-label'),
-  holdFill: document.getElementById('pay-hold-fill'),
-};
-
-// Upgrade cardTokenLabel into slot-morph span
-els.cardTokenLabel.classList.add('token-text');
-// Remove .hidden so popover uses smooth opacity/scale/blur transition via .open
-els.cardPopover.classList.remove('hidden');
-
-function clearTimers() {
-  clearInterval(state.undoTimer);
-  clearTimeout(state.confirmTimer);
-  state.undoTimer = null;
-  state.confirmTimer = null;
-  cancelAnimationFrame(state.holdRaf);
-  state.holdRaf = null;
+// ==================== Persistent Sliding Segmented Control Helper ====================
+function syncSegThumb(containerEl, thumbEl, activeBtn) {
+  if (!containerEl || !thumbEl || !activeBtn) return;
+  const cRect = containerEl.getBoundingClientRect();
+  const bRect = activeBtn.getBoundingClientRect();
+  if (!bRect.width) return;
+  const offset = bRect.left - cRect.left - 3;
+  thumbEl.style.width = `${bRect.width}px`;
+  thumbEl.style.transform = `translateX(${Math.max(0, offset)}px)`;
 }
 
-function syncPopover() {
-  const show = state.popoverOpen && state.status === 'idle';
-  els.cardPopover.classList.toggle('open', show);
-  els.cardTokenBtn.setAttribute('aria-expanded', String(show));
-  els.cardPopover.querySelectorAll('.pop-item').forEach((item) => {
-    item.classList.toggle('active', item.dataset.card === state.card);
-  });
-}
-
-function completePayment(instantMorph = false) {
-  if (state.status === 'processing' || state.status === 'paid') return;
-  clearTimers();
-  state.popoverOpen = false;
-  syncPopover();
-  els.payCard.classList.remove('dismissed');
-  els.cardTokenBtn.disabled = true;
-  els.actionRow.classList.add('morphed');
-
-  const finalize = () => {
-    state.status = 'paid';
-    els.holdFill.style.width = '0%';
-    els.payCard.classList.add('confirmed', 'bump');
-    els.btnPay.classList.remove('processing');
-    els.btnPay.classList.add('paid', 'sheen');
-    els.reproRoot.classList.add('pulse-orb');
-    setTimeout(() => {
-      els.payCard.classList.remove('bump');
-      els.btnPay.classList.remove('sheen');
-      els.reproRoot.classList.remove('pulse-orb');
-    }, 700);
-
-    morphPillLabel(els.btnPayLabel, `${CHECK_DRAW_SVG} Paid with ${state.cardShort}`);
-
-    if (state.mode === 'safe') {
-      state.undoSec = 5;
-      els.btnPay.classList.add('undoable');
-      const undoBtn = document.createElement('span');
-      undoBtn.className = 'undo-inline-btn';
-      undoBtn.textContent = `Undo (${state.undoSec}s)`;
-      undoBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        resetRepro();
-      });
-      els.btnPay.appendChild(undoBtn);
-
-      state.undoTimer = setInterval(() => {
-        state.undoSec -= 1;
-        if (state.undoSec <= 0) {
-          clearInterval(state.undoTimer);
-          els.btnPay.classList.remove('undoable');
-          undoBtn.remove();
-        } else {
-          undoBtn.textContent = `Undo (${state.undoSec}s)`;
-        }
-      }, 1000);
-    }
-  };
-
-  if (instantMorph) {
-    finalize();
-  } else {
-    state.status = 'processing';
-    els.btnPay.classList.add('processing');
-    morphPillLabel(els.btnPayLabel, `<span class="btn-spinner"></span> Authorizing...`);
-    state.confirmTimer = setTimeout(finalize, 380);
+// ==================== Persistent Vertical Slot-Rolling Pixel Metric ====================
+// Never wipes DOM on number change; translates mounted 0-9 reels with Apple spring curve!
+class PixelSlotMetric {
+  constructor(hostEl) {
+    this.hostEl = hostEl;
+    this.slots = [];
+    this.unitEl = null;
+    this.dotSlot = null;
+    this.lastUnit = null;
+    this.mount();
   }
-}
 
-function resetRepro() {
-  clearTimers();
-  state.status = 'idle';
-  state.popoverOpen = false;
-  state.undoSec = 0;
-  els.holdFill.style.width = '0%';
-  els.payCard.classList.remove('confirmed', 'dismissed', 'bump');
-  els.actionRow.classList.remove('morphed');
-  els.cardTokenBtn.disabled = false;
-  els.btnPay.classList.remove('paid', 'undoable', 'processing', 'sheen');
-  els.btnPay.querySelector('.undo-inline-btn')?.remove();
-  els.btnNotNow.textContent = 'Not now';
-  morphPillLabel(els.btnPayLabel, state.mode === 'safe' ? 'Hold to pay $84.20' : 'Pay $84.20');
-  syncPopover();
-}
+  mount() {
+    this.hostEl.innerHTML = '';
+    // Up to 2 integer digits + optional decimal dot + optional decimal digit + static unit
+    this.tens = this.createDigitSlot();
+    this.ones = this.createDigitSlot();
+    this.dotEl = document.createElement('div');
+    this.dotEl.className = 'px-slot collapsed';
+    this.dotEl.style.width = '16px';
+    this.dotEl.innerHTML = `<div class="px-glyph-cell">${buildPixelGlyphSvg('.', 4)}</div>`;
+    this.tenths = this.createDigitSlot();
+    this.tenths.el.classList.add('collapsed');
 
-function startHold() {
-  if (state.status !== 'idle' || state.mode !== 'safe') return;
-  const DURATION = 600;
-  state.holdStart = performance.now();
-  const step = (now) => {
-    const pct = Math.min(100, ((now - state.holdStart) / DURATION) * 100);
-    els.holdFill.style.width = `${pct}%`;
-    if (pct >= 100) {
-      completePayment(true);
-    } else {
-      state.holdRaf = requestAnimationFrame(step);
-    }
-  };
-  state.holdRaf = requestAnimationFrame(step);
-}
+    this.unitEl = document.createElement('div');
+    this.unitEl.className = 'px-unit-static';
 
-function cancelHold() {
-  if (state.holdRaf) {
-    cancelAnimationFrame(state.holdRaf);
-    state.holdRaf = null;
-    if (state.status !== 'paid') els.holdFill.style.width = '0%';
+    this.hostEl.append(this.tens.el, this.ones.el, this.dotEl, this.tenths.el, this.unitEl);
   }
-}
 
-function wireEvents() {
-  const extrapCtrl = createExtrapolationsController(document.getElementById('extrap-canvas'));
-  let extrapMounted = false;
+  createDigitSlot() {
+    const el = document.createElement('div');
+    el.className = 'px-slot';
+    el.style.width = '36px';
+    const reel = document.createElement('div');
+    reel.className = 'px-reel';
+    for (let d = 0; d <= 9; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'px-glyph-cell';
+      cell.innerHTML = buildPixelGlyphSvg(String(d), 5);
+      reel.appendChild(cell);
+    }
+    el.appendChild(reel);
+    return { el, reel };
+  }
 
-  const syncNavThumb = attachSlidingThumb(document.querySelector('.nav-segmented'), '.nav-pill');
-  const syncModeThumb = attachSlidingThumb(document.querySelector('.mini-seg'), '.mini-seg-btn');
-  const syncVarThumb = attachSlidingThumb(document.querySelector('.variation-pills'), '.var-pill');
-
-  window.addEventListener('resize', () => {
-    syncNavThumb(true);
-    syncModeThumb(true);
-    syncVarThumb(true);
-  });
-
-  document.querySelectorAll('.nav-pill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.tab;
-      document.querySelectorAll('.nav-pill').forEach((b) => {
-        b.classList.toggle('active', b === btn);
-        b.setAttribute('aria-selected', String(b === btn));
-      });
-      syncNavThumb(false);
-      document.querySelectorAll('.tab-panel').forEach((p) => {
-        p.classList.toggle('active', p.id === `panel-${target}`);
-      });
-      if (target === 'variations') {
-        requestAnimationFrame(() => syncVarThumb(true));
-        if (!extrapMounted) {
-          extrapMounted = true;
-          extrapCtrl.activate('meeting');
-        }
+  setValue(num, { decimal = false, unit = '°' } = {}) {
+    if (decimal) {
+      const fixed = num.toFixed(1);
+      const [intPart, decPart] = fixed.split('.');
+      const iVal = Number(intPart);
+      if (iVal >= 10) {
+        this.tens.el.classList.remove('collapsed');
+        this.tens.reel.style.transform = `translateY(${-Math.floor(iVal / 10) * 54}px)`;
       } else {
-        requestAnimationFrame(() => syncModeThumb(true));
+        this.tens.el.classList.add('collapsed');
       }
+      this.ones.reel.style.transform = `translateY(${-(iVal % 10) * 54}px)`;
+      this.dotEl.classList.remove('collapsed');
+      this.tenths.el.classList.remove('collapsed');
+      this.tenths.reel.style.transform = `translateY(${-Number(decPart) * 54}px)`;
+    } else {
+      const v = Math.max(0, Math.round(num));
+      this.dotEl.classList.add('collapsed');
+      this.tenths.el.classList.add('collapsed');
+      if (v >= 10) {
+        this.tens.el.classList.remove('collapsed');
+        this.tens.reel.style.transform = `translateY(${-Math.floor(v / 10) * 54}px)`;
+      } else {
+        this.tens.el.classList.add('collapsed');
+      }
+      this.ones.reel.style.transform = `translateY(${-(v % 10) * 54}px)`;
+    }
+
+    if (unit !== this.lastUnit) {
+      this.lastUnit = unit;
+      if (!unit) {
+        this.unitEl.innerHTML = '';
+        this.unitEl.style.display = 'none';
+      } else {
+        this.unitEl.style.display = 'flex';
+        this.unitEl.classList.toggle('unit-baseline', unit === 'm');
+        this.unitEl.classList.toggle('unit-center', unit === '%');
+        const scale = unit === '°' ? 4.4 : 4.2;
+        this.unitEl.innerHTML = buildPixelGlyphSvg(unit, scale);
+      }
+    }
+  }
+}
+
+// ==================== Persistent 24-Hour Histogram Scrubber ====================
+class HistogramScrubber {
+  constructor({ dockEl, barsEl, headEl, labelEl, thumbEl, onChange, onDragState }) {
+    this.dockEl = dockEl;
+    this.barsEl = barsEl;
+    this.headEl = headEl;
+    this.labelEl = labelEl;
+    this.thumbEl = thumbEl;
+    this.onChange = onChange;
+    this.onDragState = onDragState;
+    this.bars = [];
+    this.lastIcon = null;
+    this.dragging = false;
+    this.mountBars();
+    this.bindEvents();
+  }
+
+  mountBars() {
+    this.barsEl.innerHTML = '';
+    for (let h = 0; h < 24; h++) {
+      const b = document.createElement('div');
+      b.className = 'hist-bar';
+      b.dataset.hour = String(h);
+      this.barsEl.appendChild(b);
+      this.bars.push(b);
+    }
+  }
+
+  updateBars(values, minV, maxV, activeHour, colorFn, rainHours = new Set()) {
+    const span = Math.max(1, maxV - minV);
+    const activeIdx = Math.round(activeHour) % 24;
+    for (let h = 0; h < 24; h++) {
+      const b = this.bars[h];
+      const norm = clamp((values[h] - minV) / span, 0, 1);
+      const pxH = Math.round(8 + norm * 32);
+      b.style.height = `${pxH}px`;
+      b.style.setProperty('--bar-color', colorFn(h));
+      b.classList.toggle('active', h === activeIdx);
+      b.classList.toggle('past', h <= activeIdx);
+      b.classList.toggle('rain-dither', rainHours.has(h));
+    }
+  }
+
+  positionHead(hourFloat, iconName) {
+    const rect = this.barsEl.getBoundingClientRect();
+    const w = rect.width || 356;
+    const clamped = clamp(hourFloat, 0, 23);
+    const step = w / 24;
+    const x = step * clamped + step * 0.5;
+    // Clamp floating text label safely inside widget padding
+    const safeX = clamp(x, 18, w - 18);
+    this.headEl.style.transform = `translateX(${safeX}px)`;
+    this.labelEl.textContent = formatHourLabel(clamped);
+    this.dockEl.setAttribute('aria-valuenow', String(Math.round(clamped)));
+
+    if (iconName !== this.lastIcon) {
+      this.lastIcon = iconName;
+      this.thumbEl.innerHTML = buildThumbIconSvg(iconName);
+    }
+  }
+
+  hourFromClientX(clientX) {
+    const rect = this.barsEl.getBoundingClientRect();
+    const rel = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 0.999);
+    return clamp(rel * 24 - 0.5, 0, 23);
+  }
+
+  bindEvents() {
+    this.dockEl.addEventListener('pointerdown', (e) => {
+      this.dragging = true;
+      this.dockEl.classList.add('dragging');
+      this.dockEl.setPointerCapture(e.pointerId);
+      this.onDragState?.(true);
+      this.onChange(this.hourFromClientX(e.clientX), true);
     });
-  });
 
-  document.querySelectorAll('[data-extrap]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-extrap]').forEach((b) => b.classList.toggle('active', b === btn));
-      syncVarThumb(false);
-      extrapCtrl.activate(btn.dataset.extrap);
+    this.dockEl.addEventListener('pointermove', (e) => {
+      if (!this.dragging) return;
+      this.onChange(this.hourFromClientX(e.clientX), true);
     });
-  });
 
-  document.querySelectorAll('[data-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.mode = btn.dataset.mode;
-      document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b === btn));
-      syncModeThumb(false);
-      resetRepro();
-    });
-  });
+    const endDrag = (e) => {
+      if (!this.dragging) return;
+      this.dragging = false;
+      this.dockEl.classList.remove('dragging');
+      try { this.dockEl.releasePointerCapture(e.pointerId); } catch {}
+      this.onDragState?.(false);
+      // Snap softly to nearest whole hour when user lifts finger
+      this.onChange(Math.round(this.hourFromClientX(e.clientX)), false);
+    };
 
-  els.cardTokenBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (state.status !== 'idle') return;
-    state.popoverOpen = !state.popoverOpen;
-    syncPopover();
-  });
+    this.dockEl.addEventListener('pointerup', endDrag);
+    this.dockEl.addEventListener('pointercancel', endDrag);
+  }
+}
 
-  els.cardPopover.querySelectorAll('.pop-item').forEach((item) => {
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.card = item.dataset.card;
-      state.cardShort = item.dataset.short;
-      state.popoverOpen = false;
-      morphText(els.cardTokenLabel, state.card);
-      syncPopover();
-    });
-  });
+// ==================== Main Application Controller ====================
+const state = {
+  activeTab: 'lab',
+  // Reproduction state
+  reproMode: 'original',
+  reproTargetHour: 7,
+  reproCurrentHour: 7,
+  reproCyclePlaying: false,
+  reproLightningTimer: 0,
+  reproLastStormTrigger: -10,
+  // Variation state
+  activeVar: 'tide',
+  varTargetHour: 8,
+  varCurrentHour: 8,
+  varCyclePlaying: false,
+};
 
-  document.addEventListener('click', () => {
-    if (state.popoverOpen) {
-      state.popoverOpen = false;
-      syncPopover();
+// Elements
+const navSeg = document.querySelector('.nav-segmented');
+const navThumb = document.getElementById('nav-seg-thumb');
+const navPills = Array.from(document.querySelectorAll('.nav-pill'));
+const panelLab = document.getElementById('panel-lab');
+const panelVar = document.getElementById('panel-variations');
+
+const reproMat = document.getElementById('repro-mat');
+const reproWidget = document.getElementById('repro-widget');
+const reproCanvas = document.getElementById('repro-canvas');
+const reproCtx = reproCanvas.getContext('2d');
+const reproCond = document.getElementById('repro-cond');
+const reproProStrip = document.getElementById('repro-pro-strip');
+const reproProText = document.getElementById('repro-pro-text');
+const reproModeSeg = document.getElementById('repro-mode-seg');
+const reproModeThumb = document.getElementById('repro-mode-thumb');
+const btnCycle = document.getElementById('btn-cycle');
+const btnReset = document.getElementById('btn-reset');
+
+const varSeg = document.getElementById('var-seg');
+const varSegThumb = document.getElementById('var-seg-thumb');
+const varPills = Array.from(document.querySelectorAll('.var-pill'));
+const varMat = document.getElementById('var-mat');
+const varWidget = document.getElementById('var-widget');
+const varCanvas = document.getElementById('var-canvas');
+const varCtx = varCanvas.getContext('2d');
+const varPlace = document.getElementById('var-place');
+const varCond = document.getElementById('var-cond');
+const varSubText = document.getElementById('var-sub-text');
+const btnVarCycle = document.getElementById('btn-var-cycle');
+const btnVarPeak = document.getElementById('btn-var-peak');
+
+const reproMetric = new PixelSlotMetric(document.getElementById('repro-metric'));
+const varMetric = new PixelSlotMetric(document.getElementById('var-metric'));
+
+const RAIN_SET = new Set([15, 16]);
+const WEATHER_TEMPS = WEATHER_HOURS.map((x) => x.temp);
+
+const reproScrubber = new HistogramScrubber({
+  dockEl: document.getElementById('repro-scrubber'),
+  barsEl: document.getElementById('repro-bars'),
+  headEl: document.getElementById('repro-head'),
+  labelEl: document.getElementById('repro-time-label'),
+  thumbEl: document.getElementById('repro-thumb'),
+  onDragState: (dragging) => {
+    if (dragging) setReproCycle(false);
+  },
+  onChange: (hr) => {
+    setReproHour(hr);
+  },
+});
+
+const varScrubber = new HistogramScrubber({
+  dockEl: document.getElementById('var-scrubber'),
+  barsEl: document.getElementById('var-bars'),
+  headEl: document.getElementById('var-head'),
+  labelEl: document.getElementById('var-time-label'),
+  thumbEl: document.getElementById('var-thumb'),
+  onDragState: (dragging) => {
+    if (dragging) setVarCycle(false);
+  },
+  onChange: (hr) => {
+    setVarHour(hr);
+  },
+});
+
+// ==================== State Updaters ====================
+let lastReproRounded = -1;
+function setReproHour(hr) {
+  state.reproTargetHour = clamp(hr, 0, 23);
+  const idx = Math.round(state.reproTargetHour) % 24;
+  if (idx !== lastReproRounded) {
+    lastReproRounded = idx;
+    const item = WEATHER_HOURS[idx];
+    const pal = WEATHER_PALETTES[item.pal];
+    reproCond.textContent = item.cond;
+    reproProText.textContent = `Hum ${item.hum}% · Wind ${item.wind} km/h · UV ${item.uv}`;
+    reproMetric.setValue(item.temp, { decimal: false, unit: '°' });
+    reproMat.style.setProperty('--mat-bg', pal.mat);
+
+    // Trigger signature lightning flash immediately when arriving at Heavy Rain (3 pm)!
+    if (idx === 15) {
+      state.reproLightningTimer = 0.28;
+    }
+  }
+  const activeItem = WEATHER_HOURS[Math.round(state.reproTargetHour) % 24];
+  const barCol = WEATHER_PALETTES[activeItem.pal].bar;
+  reproScrubber.updateBars(WEATHER_TEMPS, 4, 18, state.reproTargetHour, () => barCol, RAIN_SET);
+  reproScrubber.positionHead(state.reproTargetHour, activeItem.icon);
+}
+
+function setReproMode(mode) {
+  state.reproMode = mode;
+  reproModeSeg.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+    const active = btn.dataset.mode === mode;
+    btn.classList.toggle('active', active);
+    if (active) syncSegThumb(reproModeSeg, reproModeThumb, btn);
+  });
+  reproProStrip.classList.toggle('visible', mode === 'pro');
+  if (mode === 'pro') {
+    reproWidget.classList.remove('lightning-invert');
+  }
+}
+
+function setReproCycle(playing) {
+  state.reproCyclePlaying = playing;
+  btnCycle.classList.toggle('playing', playing);
+  btnCycle.textContent = playing ? 'Pause Cycle' : 'Play Cycle';
+}
+
+const VAR_META = {
+  tide:   { place: 'Big Sur',     hours: TIDE_HOURS,   min: 0.3, max: 2.2, decimal: true,  unit: 'm', peak: 7 },
+  server: { place: 'us-east-1',   hours: SERVER_HOURS, min: 10,  max: 100, decimal: false, unit: '%', peak: 14 },
+  focus:  { place: 'Studio Flow', hours: FOCUS_HOURS,  min: 10,  max: 100, decimal: false, unit: '',  peak: 9 },
+};
+
+let lastVarKey = '';
+function setVarHour(hr, force = false) {
+  state.varTargetHour = clamp(hr, 0, 23);
+  const cfg = VAR_META[state.activeVar];
+  const idx = Math.round(state.varTargetHour) % 24;
+  const item = cfg.hours[idx];
+  const key = `${state.activeVar}:${idx}`;
+  if (force || key !== lastVarKey) {
+    lastVarKey = key;
+    varPlace.textContent = cfg.place;
+    varCond.textContent = item.cond;
+    varSubText.textContent = item.sub;
+    varMetric.setValue(item.val, { decimal: cfg.decimal, unit: cfg.unit });
+    varMat.style.setProperty('--mat-bg', getVarMatColor(state.activeVar, idx));
+  }
+  const vals = cfg.hours.map((x) => x.val);
+  const barCol = getVarBarColor(state.activeVar, idx);
+  varScrubber.updateBars(vals, cfg.min, cfg.max, state.varTargetHour, () => barCol);
+  varScrubber.positionHead(state.varTargetHour, item.icon);
+}
+
+function setActiveVar(name) {
+  state.activeVar = name;
+  varPills.forEach((btn) => {
+    const active = btn.dataset.var === name;
+    btn.classList.toggle('active', active);
+    if (active) syncSegThumb(varSeg, varSegThumb, btn);
+  });
+  const defaultHours = { tide: 7, server: 14, focus: 9 };
+  state.varCurrentHour = defaultHours[name] ?? 8;
+  setVarHour(state.varCurrentHour, true);
+}
+
+function setVarCycle(playing) {
+  state.varCyclePlaying = playing;
+  btnVarCycle.classList.toggle('playing', playing);
+  btnVarCycle.textContent = playing ? 'Pause Cycle' : 'Play Cycle';
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  navPills.forEach((p) => {
+    const active = p.dataset.tab === tab;
+    p.classList.toggle('active', active);
+    p.setAttribute('aria-selected', String(active));
+    if (active) syncSegThumb(navSeg, navThumb, p);
+  });
+  panelLab.classList.toggle('active', tab === 'lab');
+  panelVar.classList.toggle('active', tab === 'variations');
+  requestAnimationFrame(() => {
+    if (tab === 'lab') {
+      syncSegThumb(reproModeSeg, reproModeThumb, reproModeSeg.querySelector('.active'));
+      setReproHour(state.reproTargetHour);
+    } else {
+      syncSegThumb(varSeg, varSegThumb, varSeg.querySelector('.active'));
+      setVarHour(state.varTargetHour, true);
     }
   });
-
-  els.btnNotNow.addEventListener('click', () => {
-    if (state.status !== 'idle' && state.status !== 'dismissed') return;
-    state.status = state.status === 'dismissed' ? 'idle' : 'dismissed';
-    els.payCard.classList.toggle('dismissed', state.status === 'dismissed');
-    els.btnNotNow.textContent = state.status === 'dismissed' ? 'Snoozed' : 'Not now';
-  });
-
-  els.btnPay.addEventListener('click', () => {
-    if (state.status !== 'idle') return;
-    if (state.mode === 'original') completePayment(false);
-  });
-
-  els.btnPay.addEventListener('pointerdown', startHold);
-  els.btnPay.addEventListener('pointerup', cancelHold);
-  els.btnPay.addEventListener('pointerleave', cancelHold);
-
-  document.getElementById('ctrl-reset').addEventListener('click', resetRepro);
 }
 
-/* ==================== Pure-English Auto-Director (?demo=1) ==================== */
-function initDemoDirector() {
-  if (new URLSearchParams(location.search).get('demo') !== '1') return;
-  document.body.classList.add('demo-mode');
+// ==================== Bind Controls & Keyboard Scrubbing ====================
+navPills.forEach((p) => p.addEventListener('click', () => switchTab(p.dataset.tab)));
 
-  const cursor = document.createElement('div');
-  cursor.className = 'demo-cursor';
-  document.body.appendChild(cursor);
+reproModeSeg.querySelectorAll('.mini-seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => setReproMode(btn.dataset.mode));
+});
 
-  const subBar = document.createElement('div');
-  subBar.className = 'demo-subtitle-bar';
-  document.body.appendChild(subBar);
+btnCycle.addEventListener('click', () => setReproCycle(!state.reproCyclePlaying));
+btnReset.addEventListener('click', () => {
+  setReproCycle(false);
+  setReproMode('original');
+  setReproHour(7);
+});
 
-  const setCaption = (pill, text) => {
-    subBar.innerHTML = `<span class="sub-pill">${pill}</span><span>${text}</span>`;
-  };
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+varPills.forEach((btn) => btn.addEventListener('click', () => setActiveVar(btn.dataset.var)));
+btnVarCycle.addEventListener('click', () => setVarCycle(!state.varCyclePlaying));
+btnVarPeak.addEventListener('click', () => {
+  setVarCycle(false);
+  setVarHour(VAR_META[state.activeVar].peak, true);
+});
 
-  const moveCursorTo = async (el, holdMs = 380) => {
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = Math.round(rect.left + rect.width / 2 - 12);
-    const y = Math.round(rect.top + rect.height / 2 - 12);
-    cursor.style.setProperty('--cx', `${x}px`);
-    cursor.style.setProperty('--cy', `${y}px`);
-    cursor.style.transform = `translate(${x}px, ${y}px)`;
-    await wait(holdMs);
-  };
+reproWidget.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') { setReproCycle(false); setReproHour(state.reproTargetHour + 1); }
+  if (e.key === 'ArrowLeft')  { setReproCycle(false); setReproHour(state.reproTargetHour - 1); }
+});
 
-  const clickWithCursor = async (el, postMs = 360) => {
-    if (!el) return;
-    await moveCursorTo(el, 380);
-    cursor.classList.add('clicking');
-    await wait(110);
-    el.click();
-    cursor.classList.remove('clicking');
-    await wait(postMs);
-  };
+varWidget.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') { setVarCycle(false); setVarHour(state.varTargetHour + 1); }
+  if (e.key === 'ArrowLeft')  { setVarCycle(false); setVarHour(state.varTargetHour - 1); }
+});
 
-  window.__playDemoDirector = async () => {
-    state.mode = 'original';
-    state.card = 'Amex 1009';
-    state.cardShort = 'Amex';
-    els.cardTokenLabel.textContent = state.card;
-    document.querySelector('[data-mode="original"]').click();
-    document.querySelector('[data-tab="lab"]').click();
-    resetRepro();
+window.addEventListener('resize', () => {
+  syncSegThumb(navSeg, navThumb, navSeg.querySelector('.active'));
+  syncSegThumb(reproModeSeg, reproModeThumb, reproModeSeg.querySelector('.active'));
+  syncSegThumb(varSeg, varSegThumb, varSeg.querySelector('.active'));
+  setReproHour(state.reproTargetHour);
+  setVarHour(state.varTargetHour, true);
+});
 
-    // 1. Original: inline frosted popover + slot morph + liquid green bloom
-    setCaption('REPRODUCTION', 'Inline card swap · Liquid morph & ambient glow');
-    await wait(450);
-    await clickWithCursor(els.cardTokenBtn, 460);
-    const appleCardOpt = els.cardPopover.querySelector('[data-card="Apple Card 4412"]');
-    if (appleCardOpt) await clickWithCursor(appleCardOpt, 450);
-    await clickWithCursor(els.btnPay, 1450);
+// ==================== 60fps Unified Animation Loop ====================
+let lastTs = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+  const timeSec = now / 1000;
 
-    // 2. Safe Guard: tactile hold-to-pay fill + 5s Undo
-    setCaption('SAFE GUARD', 'Hold-to-confirm prevents slips · 5s inline Undo');
-    await clickWithCursor(document.getElementById('btn-mode-safe'), 380);
-    await moveCursorTo(els.btnPay, 260);
-    cursor.classList.add('clicking');
-    startHold();
-    await wait(700);
-    cursor.classList.remove('clicking');
-    await wait(1150);
-    const undoBtn = els.btnPay.querySelector('.undo-inline-btn');
-    if (undoBtn) await clickWithCursor(undoBtn, 650);
+  // Auto-cycle advance
+  if (state.reproCyclePlaying && state.activeTab === 'lab') {
+    const next = (state.reproTargetHour + dt * 2.1) % 23.5;
+    setReproHour(next);
+  }
+  if (state.varCyclePlaying && state.activeTab === 'variations') {
+    const next = (state.varTargetHour + dt * 2.1) % 23.5;
+    setVarHour(next);
+  }
 
-    // 3. Variation 1: Meeting Pulse (smooth drawer + sliding ETA thumb + morph)
-    setCaption('VARIATION 01', 'Meeting Pulse · Fluid ETA drawer & morph confirm');
-    await clickWithCursor(document.querySelector('[data-tab="variations"]'), 520);
-    await clickWithCursor(document.getElementById('m-late'), 480);
-    const eta5 = document.querySelector('[data-eta="+5 min"]');
-    if (eta5) await clickWithCursor(eta5, 360);
-    const eta10 = document.querySelector('[data-eta="+10 min"]');
-    if (eta10) await clickWithCursor(eta10, 340);
-    await clickWithCursor(document.getElementById('m-primary'), 1350);
+  // Smooth interpolation of hour state (crisp snap feel in Original vs ultra-fluid glide in Pro)
+  const smoothRate = state.reproMode === 'pro' ? 9.5 : 14;
+  state.reproCurrentHour += (state.reproTargetHour - state.reproCurrentHour) * Math.min(1, dt * smoothRate);
+  state.varCurrentHour += (state.varTargetHour - state.varCurrentHour) * Math.min(1, dt * 10);
 
-    // 4. Variation 2: Deploy Guard (slot-blur token swap + shift traffic + Rollback)
-    setCaption('VARIATION 02', 'Deploy Guard · Blur-slide canary swap & Rollback');
-    await clickWithCursor(document.querySelector('[data-extrap="deploy"]'), 520);
-    await clickWithCursor(document.getElementById('d-region'), 360);
-    await clickWithCursor(document.getElementById('d-rollout'), 420);
-    await clickWithCursor(document.getElementById('d-deploy'), 1450);
+  // Lightning flash timer during Heavy Rain (3 pm)
+  if (state.reproLightningTimer > 0) {
+    state.reproLightningTimer = Math.max(0, state.reproLightningTimer - dt);
+  } else if (Math.round(state.reproCurrentHour) === 15 && timeSec - state.reproLastStormTrigger > 3.6) {
+    state.reproLastStormTrigger = timeSec;
+    state.reproLightningTimer = 0.24;
+  }
 
-    // 5. Variation 3: Flight Rebook (dual token morph + boarding pass bloom)
-    setCaption('VARIATION 03', 'Flight Rebook · Inline flight & seat swap');
-    await clickWithCursor(document.querySelector('[data-extrap="flight"]'), 520);
-    await clickWithCursor(document.getElementById('f-flight'), 360);
-    await clickWithCursor(document.getElementById('f-seat'), 380);
-    await clickWithCursor(document.getElementById('f-confirm'), 1400);
+  const isFlashing = state.reproLightningTimer > 0;
+  const invertActive = isFlashing && state.reproMode === 'original' && state.reproLightningTimer > 0.08;
+  reproWidget.classList.toggle('lightning-invert', invertActive && state.activeTab === 'lab');
 
-    return 'DEMO_DIRECTOR_FINISHED';
-  };
+  if (state.activeTab === 'lab') {
+    renderWeatherScene(reproCtx, state.reproCurrentHour, timeSec, {
+      lightningBolt: isFlashing ? 1 : 0,
+      invertFlash: invertActive,
+      skyFlash: isFlashing && state.reproMode === 'pro' ? state.reproLightningTimer * 3.2 : 0,
+    });
+  } else {
+    if (state.activeVar === 'tide') {
+      renderTideScene(varCtx, state.varCurrentHour, timeSec);
+    } else if (state.activeVar === 'server') {
+      renderServerScene(varCtx, state.varCurrentHour, timeSec);
+    } else {
+      renderFocusScene(varCtx, state.varCurrentHour, timeSec);
+    }
+  }
+
+  requestAnimationFrame(tick);
 }
 
-wireEvents();
-syncPopover();
-initDemoDirector();
+// Initial mount
+setReproHour(7);
+setReproMode('original');
+setActiveVar('tide');
+requestAnimationFrame(() => {
+  syncSegThumb(navSeg, navThumb, navSeg.querySelector('.active'));
+  syncSegThumb(reproModeSeg, reproModeThumb, reproModeSeg.querySelector('.active'));
+  syncSegThumb(varSeg, varSegThumb, varSeg.querySelector('.active'));
+  setReproHour(7);
+});
+requestAnimationFrame(tick);
+
+// ==================== Auto-Director for 1080p X MP4 Recording (?demo=1) ====================
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function glideHour(setter, fromH, toH, durationMs) {
+  const steps = Math.max(8, Math.round(durationMs / 35));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    setter(fromH + (toH - fromH) * ease);
+    await sleep(durationMs / steps);
+  }
+  setter(toH);
+}
+
+window.__playDemoDirector = async function playDemoDirector() {
+  switchTab('lab');
+  setReproCycle(false);
+  setReproMode('original');
+  state.reproCurrentHour = 7;
+  setReproHour(7);
+  await sleep(1100);
+
+  // 1. Morning mist -> Sunny Noon (17°)
+  await glideHour(setReproHour, 7, 12, 1400);
+  await sleep(900);
+
+  // 2. Noon -> Heavy rain 3 pm (triggers iconic lightning inversion flash!)
+  await glideHour(setReproHour, 12, 15, 1100);
+  await sleep(1400);
+
+  // 3. Heavy rain -> Golden Sunset 7 pm (11°)
+  await glideHour(setReproHour, 15, 19, 1300);
+  await sleep(950);
+
+  // 4. Sunset -> Clear Night 10 pm (9°, moon + stars)
+  await glideHour(setReproHour, 19, 22, 1100);
+  await sleep(950);
+
+  // 5. Toggle Studio Pro mode (shows live ambient telemetry strip + safe rain lighting)
+  setReproMode('pro');
+  await sleep(600);
+  await glideHour(setReproHour, 22, 15, 1100);
+  await sleep(1100);
+
+  // 6. Switch to Variations Tab
+  switchTab('variations');
+  setActiveVar('tide');
+  state.varCurrentHour = 3;
+  setVarHour(3, true);
+  await sleep(600);
+  await glideHour((h) => setVarHour(h), 3, 10, 1400);
+  await sleep(700);
+  await glideHour((h) => setVarHour(h), 10, 21, 1300);
+  await sleep(800);
+
+  // 7. Variation 2: Server Pulse (cool idle -> thermal burst 94%)
+  setActiveVar('server');
+  state.varCurrentHour = 4;
+  setVarHour(4, true);
+  await sleep(550);
+  await glideHour((h) => setVarHour(h), 4, 14, 1500);
+  await sleep(1000);
+
+  // 8. Variation 3: Focus Orbit (morning flow -> cozy night desk lamp)
+  setActiveVar('focus');
+  state.varCurrentHour = 9;
+  setVarHour(9, true);
+  await sleep(700);
+  await glideHour((h) => setVarHour(h), 9, 21, 1500);
+  await sleep(1000);
+
+  return 'CASE_003_DIRECTOR_DONE';
+};

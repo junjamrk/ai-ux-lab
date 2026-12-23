@@ -117,5 +117,46 @@
       { "id": "deploy", "title": "Deploy Guard", "domain": "AI DevOps / Production Rollout" },
       { "id": "flight", "title": "Flight Rebook", "domain": "Consumer Travel Agent" }
     ]
+  },
+  {
+    "id": "003",
+    "slug": "pixel-weather",
+    "caseDir": "cases/003-pixel-weather",
+    "liveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/003-pixel-weather/",
+    "title": "Pixel Weather — Glen Orrin Living Canvas",
+    "subtitle": "4x4 Bayer-dithered pixel weather widget with 24h histogram scrubber, rolling pixel numerals & 3 fluid pixel variations",
+    "stage": "published",
+    "featured": true,
+    "createdAt": "2026-12-23",
+    "primitive": "Ambient Pixel-Dithered Living Canvas → 24-Slot Histogram Scrubber → Contextual Morphing Thumb + Slot-Rolling Telemetry",
+    "discoveredVia": "User-submitted X breakout post (7.5h fresh launch)",
+    "originalSource": {
+      "authorName": "aadi👀",
+      "handle": "@AadiChowdhury7",
+      "url": "https://x.com/AadiChowdhury7/status/2135593746108387464",
+      "publishedAt": "2026-12-23T12:30:01+08:00",
+      "text": "weather app but make it pixels",
+      "metricsSnapshot": {
+        "views": 23316,
+        "likes": 926,
+        "bookmarks": 377,
+        "reposts": 57,
+        "replies": 9,
+        "bookmarkToLikeRatio": 0.41
+      }
+    },
+    "productionBugsIdentified": [
+      "Full-Card Negative Inversion Lightning Flash (photosensitivity & night-time glare risk)",
+      "Missing Decision Telemetry (no humidity, wind, or UV indicator while scrubbing 24-hour forecast)"
+    ],
+    "extrapolations": [
+      { "id": "tide", "title": "Ocean Tide (Big Sur)", "domain": "Coastal / Surf & Marine Widget" },
+      { "id": "server", "title": "Server Pulse (us-east-1)", "domain": "AI Infrastructure / Thermal Telemetry" },
+      { "id": "focus", "title": "Focus Orbit (Studio Flow)", "domain": "Circadian Productivity / Deep Work" }
+    ],
+    "docs": {
+      "teardown": "cases/003-pixel-weather/TEARDOWN.md",
+      "xThread": "cases/003-pixel-weather/X_THREAD.md"
+    }
   }
 ]

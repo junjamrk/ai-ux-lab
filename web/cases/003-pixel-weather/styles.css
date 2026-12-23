@@ -1,0 +1,588 @@
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --line: rgba(0, 0, 0, 0.065);
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+  --blue: #0071e3;
+  --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==================== Minimal Apple Navigation ==================== */
+.apple-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 54px;
+  background: rgba(245, 245, 247, 0.78);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.apple-nav-inner {
+  max-width: 1040px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.nav-segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.055);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.nav-seg-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: calc(100% - 6px);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform 340ms var(--ease-fluid), width 340ms var(--ease-fluid);
+  pointer-events: none;
+}
+
+.nav-pill {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 18px;
+  border-radius: 999px;
+  transition: color 220ms var(--ease-fluid);
+}
+
+.nav-pill:hover {
+  color: var(--ink);
+}
+
+.nav-pill.active {
+  color: var(--ink);
+}
+
+.nav-spacer {
+  width: 1px;
+}
+
+/* ==================== Stage Layout ==================== */
+.page-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px 36px;
+}
+
+.tab-panel {
+  display: none;
+  width: 100%;
+  justify-content: center;
+}
+
+.tab-panel.active {
+  display: flex;
+  animation: panelFade 300ms var(--ease-fluid);
+}
+
+@keyframes panelFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+/* ==================== Ambient Pixel Frame Mat ==================== */
+.widget-mat {
+  --mat-bg: #f1d4b9;
+  --mat-shadow: rgba(29, 29, 31, 0.14);
+  padding: 18px;
+  border-radius: 44px;
+  background: var(--mat-bg);
+  box-shadow:
+    0 24px 60px -18px var(--mat-shadow),
+    0 4px 14px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: background-color 480ms var(--ease-fluid), box-shadow 480ms var(--ease-fluid);
+}
+
+.pixel-widget {
+  position: relative;
+  width: 392px;
+  height: 392px;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #232a3d;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 14px 34px rgba(10, 14, 24, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  outline: none;
+  transition: transform 280ms var(--ease-fluid), filter 90ms linear;
+}
+
+.pixel-widget:focus-visible {
+  box-shadow:
+    0 0 0 3px rgba(0, 113, 227, 0.45),
+    0 14px 34px rgba(10, 14, 24, 0.24);
+}
+
+.pixel-widget.lightning-invert {
+  filter: invert(0.92) contrast(1.18) saturate(0.45);
+}
+
+.pixel-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ==================== Top HUD Overlay ==================== */
+.widget-hud-top {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  right: 22px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hud-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 1px 6px rgba(10, 14, 24, 0.34);
+}
+
+.hud-place {
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  color: rgba(252, 247, 236, 0.96);
+  line-height: 1.25;
+  transition: opacity 220ms var(--ease-fluid), transform 220ms var(--ease-fluid);
+}
+
+.hud-cond {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(252, 247, 236, 0.78);
+  letter-spacing: 0.005em;
+  transition: opacity 220ms var(--ease-fluid), transform 220ms var(--ease-fluid);
+}
+
+.hud-meta.morphing .hud-cond {
+  opacity: 0.35;
+  transform: translateY(-2px);
+}
+
+.hud-pro-strip {
+  margin-top: 7px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 22, 36, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  font-weight: 500;
+  color: rgba(252, 247, 236, 0.9);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity 280ms var(--ease-fluid), transform 280ms var(--ease-fluid);
+  width: fit-content;
+}
+
+.hud-pro-strip.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* ==================== Vertical Slot-Rolling Pixel Numerals ==================== */
+.hud-metric {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+  padding-top: 1px;
+  filter: drop-shadow(0 2px 0 rgba(18, 22, 34, 0.65));
+}
+
+.px-slot {
+  position: relative;
+  height: 54px;
+  overflow: hidden;
+  transition: width 300ms var(--ease-fluid), opacity 240ms var(--ease-fluid), margin 300ms var(--ease-fluid);
+}
+
+.px-slot.collapsed {
+  width: 0 !important;
+  opacity: 0;
+  margin: 0 !important;
+}
+
+.px-reel {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 420ms var(--ease-spring);
+}
+
+.px-glyph-cell {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.px-glyph-cell svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.px-unit-static {
+  height: 54px;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+.px-unit-static.unit-baseline {
+  align-items: flex-end;
+  padding-top: 0;
+  padding-bottom: 5px;
+}
+
+.px-unit-static.unit-center {
+  align-items: center;
+  padding-top: 0;
+}
+
+.px-unit-static svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+/* ==================== Bottom 24-Hour Histogram Scrubber ==================== */
+.scrubber-dock {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 6;
+  padding-top: 28px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.scrubber-floating-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 240ms var(--ease-fluid);
+}
+
+.scrubber-dock.dragging .scrubber-floating-head {
+  transition: none;
+}
+
+.scrubber-time-label {
+  font-size: 11px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: rgba(252, 247, 236, 0.92);
+  white-space: nowrap;
+  margin-bottom: 5px;
+  text-shadow: 0 1px 4px rgba(10, 14, 24, 0.55);
+}
+
+.scrubber-thumb {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(4px);
+  filter: drop-shadow(0 2px 6px rgba(8, 12, 22, 0.55));
+  transition: transform 240ms var(--ease-spring);
+}
+
+.scrubber-dock.dragging .scrubber-thumb {
+  transform: translateY(2px) scale(1.12);
+}
+
+.scrubber-thumb svg {
+  width: 22px;
+  height: 22px;
+  shape-rendering: crispEdges;
+  display: block;
+}
+
+.histogram-bars {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  align-items: end;
+  gap: 5px;
+  height: 44px;
+  padding: 0 2px;
+}
+
+.hist-bar {
+  position: relative;
+  width: 100%;
+  border-radius: 1.5px;
+  background: var(--bar-color, #cb6969);
+  opacity: 0.72;
+  transform-origin: bottom center;
+  transition:
+    height 340ms var(--ease-fluid),
+    background-color 360ms var(--ease-fluid),
+    opacity 180ms ease,
+    transform 180ms var(--ease-fluid);
+}
+
+.hist-bar.past {
+  opacity: 0.92;
+}
+
+.hist-bar.active {
+  opacity: 0.14;
+  transform: scaleY(0.82);
+}
+
+.hist-bar.rain-dither {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+.histogram-ticks {
+  margin-top: 7px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(252, 247, 236, 0.52);
+  padding: 0 2px;
+  pointer-events: none;
+}
+
+.histogram-ticks span:nth-child(2) { padding-left: 6px; }
+.histogram-ticks span:nth-child(3) { padding-left: 10px; }
+.histogram-ticks span:nth-child(4) { padding-left: 12px; }
+
+/* ==================== Floating Apple Dock ==================== */
+.floating-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.06);
+}
+
+.mini-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.055);
+  padding: 2.5px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.mini-seg-thumb {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  height: calc(100% - 5px);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 320ms var(--ease-fluid), width 320ms var(--ease-fluid);
+  pointer-events: none;
+}
+
+.mini-seg-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 540;
+  padding: 5px 13px;
+  border-radius: 999px;
+  transition: color 200ms var(--ease-fluid);
+}
+
+.mini-seg-btn.active {
+  color: var(--ink);
+}
+
+.dock-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(0, 0, 0, 0.09);
+}
+
+.dock-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 540;
+  padding: 5px 12px;
+  border-radius: 999px;
+  transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+.dock-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink);
+}
+
+.dock-btn:active {
+  transform: scale(0.96);
+}
+
+.dock-btn.playing {
+  background: rgba(0, 113, 227, 0.1);
+  color: var(--blue);
+}
+
+/* ==================== Variation Pills (Persistent Sliding Thumb) ==================== */
+.variation-pills {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.055);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.var-seg-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: calc(100% - 6px);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 340ms var(--ease-fluid), width 340ms var(--ease-fluid);
+  pointer-events: none;
+}
+
+.var-pill {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 540;
+  padding: 6px 16px;
+  border-radius: 999px;
+  transition: color 220ms var(--ease-fluid);
+}
+
+.var-pill.active {
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .widget-mat { padding: 12px; border-radius: 34px; }
+  .pixel-widget { width: 332px; height: 332px; border-radius: 24px; }
+}

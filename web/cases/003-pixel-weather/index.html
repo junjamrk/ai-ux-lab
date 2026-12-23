@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI UX Lab — Pixel Weather</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal Apple Top Bar: Logo + Name + Two Views Only -->
+    <header class="apple-nav">
+      <div class="apple-nav-inner">
+        <div class="brand-lockup">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect width="24" height="24" rx="6.5" fill="#1d1d1f"/>
+              <circle cx="8.5" cy="8.5" r="2.2" fill="#ffffff"/>
+              <circle cx="15.5" cy="8.5" r="2.2" fill="#0071e3"/>
+              <circle cx="8.5" cy="15.5" r="2.2" fill="#ffffff" fill-opacity="0.4"/>
+              <circle cx="15.5" cy="15.5" r="2.2" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="brand-name">AI UX Lab</span>
+        </div>
+
+        <nav class="nav-segmented" role="tablist" aria-label="View switcher">
+          <span class="nav-seg-thumb" id="nav-seg-thumb" aria-hidden="true"></span>
+          <button class="nav-pill active" role="tab" aria-selected="true" data-tab="lab">Reproduction</button>
+          <button class="nav-pill" role="tab" aria-selected="false" data-tab="variations">Variations</button>
+        </nav>
+
+        <div class="nav-spacer" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
+      <section class="tab-panel active" id="panel-lab" role="tabpanel">
+        <div class="center-stage">
+          <div class="widget-mat" id="repro-mat">
+            <div class="pixel-widget" id="repro-widget" tabindex="0" aria-label="Glen Orrin interactive pixel weather widget">
+              <canvas class="pixel-canvas" id="repro-canvas" width="160" height="160"></canvas>
+
+              <!-- Top Overlay HUD -->
+              <div class="widget-hud-top">
+                <div class="hud-meta">
+                  <div class="hud-place" id="repro-place">Glen Orrin</div>
+                  <div class="hud-cond" id="repro-cond">Morning mist</div>
+                  <div class="hud-pro-strip" id="repro-pro-strip" aria-hidden="true">
+                    <span id="repro-pro-text">Hum 82% · Wind 6 km/h · UV 1</span>
+                  </div>
+                </div>
+                <div class="hud-metric" id="repro-metric" aria-live="polite"></div>
+              </div>
+
+              <!-- Bottom 24-Hour Interactive Histogram Scrubber -->
+              <div class="scrubber-dock" id="repro-scrubber" role="slider" aria-label="24-hour forecast scrubber" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7">
+                <div class="scrubber-floating-head" id="repro-head">
+                  <span class="scrubber-time-label" id="repro-time-label">7 am</span>
+                  <span class="scrubber-thumb" id="repro-thumb" aria-hidden="true"></span>
+                </div>
+                <div class="histogram-bars" id="repro-bars"></div>
+                <div class="histogram-ticks" aria-hidden="true">
+                  <span>12 am</span>
+                  <span>6 am</span>
+                  <span>Noon</span>
+                  <span>6 pm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimal Floating Apple Dock -->
+          <div class="floating-dock" role="toolbar" aria-label="Controls">
+            <div class="mini-seg" id="repro-mode-seg" role="group" aria-label="Display mode">
+              <span class="mini-seg-thumb" id="repro-mode-thumb" aria-hidden="true"></span>
+              <button class="mini-seg-btn active" data-mode="original" type="button">Original</button>
+              <button class="mini-seg-btn" data-mode="pro" type="button">Studio Pro</button>
+            </div>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="btn-cycle" type="button">Play Cycle</button>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="btn-reset" type="button">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: VARIATIONS ==================== -->
+      <section class="tab-panel" id="panel-variations" role="tabpanel">
+        <div class="center-stage">
+          <div class="variation-pills" id="var-seg" role="tablist" aria-label="Variations">
+            <span class="var-seg-thumb" id="var-seg-thumb" aria-hidden="true"></span>
+            <button class="var-pill active" data-var="tide" type="button">Ocean Tide</button>
+            <button class="var-pill" data-var="server" type="button">Server Pulse</button>
+            <button class="var-pill" data-var="focus" type="button">Focus Orbit</button>
+          </div>
+
+          <!-- Persistent Variation Widget (zero DOM wipe on switch!) -->
+          <div class="widget-mat" id="var-mat">
+            <div class="pixel-widget" id="var-widget" tabindex="0" aria-label="Interactive pixel variation widget">
+              <canvas class="pixel-canvas" id="var-canvas" width="160" height="160"></canvas>
+
+              <div class="widget-hud-top">
+                <div class="hud-meta">
+                  <div class="hud-place" id="var-place">Big Sur</div>
+                  <div class="hud-cond" id="var-cond">Rising tide</div>
+                  <div class="hud-pro-strip visible" id="var-sub-strip">
+                    <span id="var-sub-text">Swell 1.4m · Period 11s</span>
+                  </div>
+                </div>
+                <div class="hud-metric" id="var-metric" aria-live="polite"></div>
+              </div>
+
+              <div class="scrubber-dock" id="var-scrubber" role="slider" aria-label="24-hour variation scrubber" aria-valuemin="0" aria-valuemax="23" aria-valuenow="7">
+                <div class="scrubber-floating-head" id="var-head">
+                  <span class="scrubber-time-label" id="var-time-label">7 am</span>
+                  <span class="scrubber-thumb" id="var-thumb" aria-hidden="true"></span>
+                </div>
+                <div class="histogram-bars" id="var-bars"></div>
+                <div class="histogram-ticks" aria-hidden="true">
+                  <span>12 am</span>
+                  <span>6 am</span>
+                  <span>Noon</span>
+                  <span>6 pm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="floating-dock" role="toolbar" aria-label="Variation controls">
+            <button class="dock-btn" id="btn-var-cycle" type="button">Play Cycle</button>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="btn-var-peak" type="button">Jump to Peak</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
