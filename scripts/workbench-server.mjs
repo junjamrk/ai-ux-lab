@@ -526,25 +526,54 @@ const server = http.createServer(async (req, res) => {
       }
 
       const videoPath = path.join(ROOT, draft.demoVideoRelPath);
-      let videoCopied = false;
-      if (fs.existsSync(videoPath)) {
-        try {
-          videoCopied = await copyFileToClipboardMac(videoPath);
-          if (videoCopied) stepsLog.push('已将 demo.mp4 复制到剪贴板（在 X 发帖框按 ⌘V 直接粘贴）');
-        } catch {}
-      }
-
       const intentUrl = buildQuoteIntentUrl(draft);
-      if (process.platform === 'darwin' && body.openBrowser !== false) {
+      let videoAttached = false;
+      let videoCopied = false;
+
+      // Primary Mode (Option C): Open official X Quote Composer in running Chrome + attach MP4 into native file input (never auto-clicks Post)
+      if (body.openBrowser !== false && fs.existsSync(videoPath)) {
+        try {
+          activeJob = '正在打开 X 官方转发框并自动挂载 1080p MP4（不自动点发送）...';
+          const attachRes = await execAsync(process.execPath, [
+            path.join(ROOT, 'scripts/attach-x-video.mjs'),
+            '--url',
+            intentUrl,
+            '--video',
+            videoPath,
+          ]);
+          const parsedAttach = JSON.parse(attachRes.stdout.trim().split('\n').pop() || '{}');
+          videoAttached = Boolean(parsedAttach.ok);
+          stepsLog.push(
+            parsedAttach.attached
+              ? '已在你的 Chrome 打开 X 官方转发框并自动挂载 demo.mp4（确认预览后点 Post 即可）'
+              : '已在你的 Chrome 打开 X 官方转发框并注入 demo.mp4，正在等待 X 转码预览（确认后点 Post）'
+          );
+        } catch (attachErr) {
+          // Graceful fallback: open intent + reveal MP4 in Finder + copy to clipboard
+          if (process.platform === 'darwin') {
+            try {
+              videoCopied = await copyFileToClipboardMac(videoPath);
+            } catch {}
+            try {
+              await execAsync('open', [intentUrl]);
+              await execAsync('open', ['-R', videoPath]);
+            } catch {}
+          }
+          stepsLog.push(`Chrome 自动挂视频未连通（${attachErr.message}），已自动回退为打开 X 发帖框 + 弹出 Finder 高亮 demo.mp4，拖入即可`);
+        } finally {
+          activeJob = null;
+        }
+      } else if (process.platform === 'darwin' && body.openBrowser !== false) {
         try {
           await execAsync('open', [intentUrl]);
-          stepsLog.push('已在浏览器打开 X 官方引用转发框（零 DOM 注入，零风控）');
+          stepsLog.push('已在浏览器打开 X 官方引用转发框');
         } catch {}
       }
 
       return sendJson(res, 200, {
         ok: true,
-        mode: 'intent',
+        mode: videoAttached ? 'chrome-attach' : 'intent',
+        videoAttached,
         videoCopied,
         intentUrl,
         stepsLog,

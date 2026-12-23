@@ -759,7 +759,7 @@
       <!-- Right: Copy & Zero-Risk Publishing Inspector -->
       <aside class="inspector-pane">
         <div class="status-banner" id="status-banner">
-          🛡️ <strong>零风控模式就绪</strong>：点右上角「一键发布到 X」后，后台自动补录最新视频、同步永久链接到云端、把 MP4 放进剪贴板并打开 X 官方引用框——你只需按 <code>⌘V</code> 粘视频点 <strong>Post</strong>。
+          🎬 <strong>一键带视频发布就绪</strong>：点右上角「一键发布到 X」后，后台自动补录最新视频、同步永久链接到云端，并在你的 Chrome 中打开 X 官方转发框 + <strong>自动挂载 <code>demo.mp4</code></strong>——你只需看一眼预览直接点 <strong>Post</strong>。
         </div>
 
         <div class="permalink-bar">
@@ -806,7 +806,7 @@
             <strong id="timer-clock">建议主推后 2:00 发首评</strong>
             防外链限流：发出主推后自动开始倒计时提醒
           </div>
-          <button class="mini-btn" id="btn-copy-mp4" type="button">复制 MP4 到剪贴板</button>
+          <button class="mini-btn" id="btn-open-finder" type="button">在 Finder 中定位 MP4</button>
         </div>
 
         <details class="thread-drawer">
@@ -1184,11 +1184,9 @@
       toast('已复制首评（含永久链接）');
     });
 
-    $('btn-copy-mp4').addEventListener('click', async () => {
-      const res = await fetch('/api/copy-video', { method: 'POST' });
-      const data = await res.json();
-      if (data.ok) toast('MP4 已复制到剪贴板，在 X 按 ⌘V 即可粘贴');
-      else toast(data.error || '复制失败');
+    $('btn-open-finder').addEventListener('click', async () => {
+      await fetch('/api/open-finder', { method: 'POST' });
+      toast('已在 Finder 中高亮 demo.mp4');
     });
 
     // Radar bindings
@@ -1278,7 +1276,7 @@
     });
 
     $('btn-publish').addEventListener('click', async () => {
-      setBusy(true, '正在执行完整发布流水线：保存文案 → 检测补录视频 → 同步永久链接 → 复制 MP4 → 唤起 X 官方转发框...');
+      setBusy(true, '正在执行完整发布流水线：保存文案 → 检测补录视频 → 同步永久链接 → 打开 X 官方转发框并自动挂载 MP4...');
       try {
         const res = await fetch('/api/publish', {
           method: 'POST',
@@ -1296,7 +1294,9 @@
         startReplyCountdown(120);
         setBanner(
           'success',
-          `✅ <strong>全部就绪（零风控）</strong>：<br>${data.stepsLog.map((s) => `• ${esc(s)}`).join('<br>')}<br>👉 切到刚弹出的 X 发帖框，按 <code>⌘V</code> 粘贴视频，直接点蓝色 <strong>Post</strong> 即可！`
+          data.videoAttached
+            ? `✅ <strong>视频与文案已全部挂载就绪</strong>：<br>${data.stepsLog.map((s) => `• ${esc(s)}`).join('<br>')}<br>👉 检查 Chrome 刚弹出的 X 发帖框，确认视频预览无误后直接点蓝色 <strong>Post</strong> 即可！`
+            : `✅ <strong>已打开 X 发帖框与视频位置</strong>：<br>${data.stepsLog.map((s) => `• ${esc(s)}`).join('<br>')}`
         );
       } catch (e) {
         setBanner('warn', `⚠️ 发布准备中断：${e.message}`);
