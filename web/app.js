@@ -1,742 +1,31 @@
-import { createGraphCard } from './graph-engine.js';
+import {
+  createFlowerSvg,
+  createVaseSvg,
+  createKraftBackSvg,
+  createKraftFrontSvg,
+  createAvatarSvg,
+  createCareItemSvg,
+} from './botanical-art.js';
 
-// ==================== Reusable Curve Paths (54x27 gutter, l0=11, l1=24, l2=37) ====================
-const CURVE_TOP_MERGE = { d: 'M11 13.5 C16 13.5, 24 18, 24 27', cls: 'curve-top-link curve-dashed' };
-const CURVE_BRANCH_FROM_MAIN = { d: 'M24 13.5 C18 13.5, 11 18, 11 27', cls: 'curve-main' };
-const CURVE_BASE_FORK_FEAT = { d: 'M11 13.5 C11 7, 24 8, 24 0', cls: 'curve-feat' };
-const CURVE_BASE_FORK_SIDE = { d: 'M11 13.5 C11 5.5, 37 8.5, 37 0', cls: 'curve-side' };
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
 
-// ==================== Case 004 Data: Reproduction (1:1 @pitus_ PR #128) ====================
-const REPRO_CONFIG = {
-  title: 'Refresh sessions in the auth middleware',
-  ref: '#128',
-  topRowId: 'merge-main',
-  mergeBranchRowId: 'merge-branch',
-  featHeadRowId: 'feat-tests',
-  mainArrivalRowIds: ['main-read', 'main-rotate'],
-  initialPhase: 'conflict',
-  initialMode: 'pro',
-  labels: {
-    open: 'Open',
-    mergedStatus: 'Merged',
-    topTitleDefault: 'Merge into main',
-    mergedTitle: 'Merged into main',
-    committingRow: 'Uncommitted changes',
-    committingMeta: '4 files',
-    committingFooter: 'Committing the last changes',
-    pushingFooter: 'Pushing 3 commits to origin',
-    checkingMeta: 'checking',
-    checkingFooter: 'Checking it merges cleanly',
-    unitSingular: 'conflict',
-    unitPlural: 'conflicts',
-    withTarget: 'with main',
-    resolveBtn: 'Resolve conflicts',
-    autoPick: 'Apply best',
-    resolvingBtn: 'Resolving',
-    pushingMerge: 'Pushing the merge',
-    readyMeta: 'ready',
-    readyFooter: 'Ready to merge',
-    readyWarn: 'Ready with',
-    mergeBtn: 'Merge',
-    mergedMeta: 'merged',
-    mergedFooter: 'Merged into main',
-    finalBtn: 'GitHub',
-    needsPick: 'Conflict',
-    undo: 'Undo',
-    inspectHint: 'Inspect',
-  },
-  rows: [
-    {
-      id: 'merge-main',
-      lane: 0,
-      isTop: true,
-      title: 'Merge into main',
-      muted: true,
-      branch: 'main',
-      branchTone: 'main',
-      branchHiddenInitially: true,
-      rails: [{ lane: 0, seg: 'bottom' }],
-      curves: [CURVE_TOP_MERGE],
-    },
-    {
-      id: 'merge-branch',
-      lane: 1,
-      hollow: true,
-      collapsedByDefault: true,
-      title: 'Merge main into feat/session-refresh',
-      branch: 'feat/session-refresh',
-      branchTone: 'feat',
-      hash: '7e0c3b',
-      meta: 'You · now',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-      ],
-      curves: [CURVE_BRANCH_FROM_MAIN],
-    },
-    {
-      id: 'feat-tests',
-      lane: 1,
-      title: 'Add session refresh tests',
-      branch: 'feat/session-refresh',
-      branchTone: 'feat',
-      hash: 'd29f50',
-      meta: 'You · now',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-      ],
-    },
-    {
-      id: 'main-read',
-      lane: 0,
-      muted: true,
-      title: 'Read sessions with the current key',
-      branch: 'main',
-      branchTone: 'main',
-      hash: '5be27d',
-      meta: 'Lena · 6m',
-      resolveOffset: 0,
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-      ],
-      hunks: [
-        {
-          id: 'h1',
-          file: 'src/auth.ts',
-          lines: 'L42–49',
-          recommendedIndex: 2,
-          conflictSnippet: '<<<<<<< HEAD vs main (key rotation)',
-          conflictNote: 'Semantic overlap: session signing secret lookup',
-          options: [
-            {
-              label: 'Keep Yours',
-              tone: 'warn',
-              badge: '2 tests fail',
-              result: 'const key = env.SESSION_SECRET;',
-              impact: 'Drops Lena\'s active key rotation check',
-            },
-            {
-              label: 'Take Main',
-              tone: 'neutral',
-              badge: 'Safe · partial',
-              result: 'const key = getActiveKey();',
-              impact: 'Preserves rotation, drops refresh grace window',
-            },
-            {
-              label: 'Combine Both',
-              tone: 'safe',
-              badge: 'Impact safe',
-              result: 'const key = getActiveKey({ allowRefresh: true });',
-              impact: 'Rotation intact · 42/42 auth specs pass',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'main-rotate',
-      lane: 0,
-      muted: true,
-      title: 'Rotate session keys',
-      hash: 'a3f9c1',
-      meta: 'Lena · 18m',
-      resolveOffset: 1,
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-      ],
-      hunks: [
-        {
-          id: 'h2',
-          file: 'src/auth.ts',
-          lines: 'L88–95',
-          recommendedIndex: 2,
-          conflictSnippet: '<<<<<<< HEAD vs main (ttl expiry)',
-          conflictNote: 'Semantic overlap: rotated token TTL ceiling',
-          options: [
-            {
-              label: 'Keep Yours',
-              tone: 'warn',
-              badge: 'Stale TTL',
-              result: 'ttl = 1800; // fixed 30m window',
-              impact: 'Old keys stay valid up to 30m past rotation',
-            },
-            {
-              label: 'Take Main',
-              tone: 'neutral',
-              badge: 'Strict logout',
-              result: 'ttl = nextRotationMs();',
-              impact: 'Drops silent refresh for idle tabs',
-            },
-            {
-              label: 'Combine Both',
-              tone: 'safe',
-              badge: 'Impact safe',
-              result: 'ttl = Math.min(refreshCap, nextRotationMs());',
-              impact: 'Zero idle drops · rotation SLA compliant',
-            },
-          ],
-        },
-        {
-          id: 'h3',
-          file: 'src/middleware.ts',
-          lines: 'L19–27',
-          recommendedIndex: 2,
-          conflictSnippet: '<<<<<<< HEAD vs main (kid verify)',
-          conflictNote: 'Semantic overlap: expired token guard order',
-          options: [
-            {
-              label: 'Keep Yours',
-              tone: 'warn',
-              badge: 'Skips kid',
-              result: 'if (isExpired(tok)) return refresh(tok);',
-              impact: 'Bypasses kid header check on edge requests',
-            },
-            {
-              label: 'Take Main',
-              tone: 'neutral',
-              badge: 'Safe · strict',
-              result: 'if (!verifyKid(tok)) return deny(401);',
-              impact: 'Secure check, triggers visible sign-in prompt',
-            },
-            {
-              label: 'Combine Both',
-              tone: 'safe',
-              badge: 'Impact safe',
-              result: 'if (!verifyKid(tok)) return tryRotateRefresh(tok);',
-              impact: 'Key-checked edge guard · silent refresh kept',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'feat-refresh',
-      lane: 1,
-      title: 'Refresh sessions near expiry',
-      hash: 'c70a92',
-      meta: 'You · 25m',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-      ],
-    },
-    {
-      id: 'side-banner',
-      lane: 2,
-      muted: true,
-      title: 'Add analytics consent banner',
-      branch: 'feat/checkout-analytics',
-      branchTone: 'side',
-      hash: 'e83c51',
-      meta: 'Sam · 32m',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-        { lane: 2, seg: 'bottom' },
-      ],
-    },
-    {
-      id: 'feat-read',
-      lane: 1,
-      title: 'Read session expiry from the token',
-      hash: '1f8e3b',
-      meta: 'You · 40m',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-        { lane: 2, seg: 'full' },
-      ],
-    },
-    {
-      id: 'side-track',
-      lane: 2,
-      muted: true,
-      title: 'Track checkout funnel events',
-      hash: '62b0e4',
-      meta: 'Sam · 2h',
-      rails: [
-        { lane: 0, seg: 'full' },
-        { lane: 1, seg: 'full' },
-        { lane: 2, seg: 'full' },
-      ],
-    },
-    {
-      id: 'base',
-      lane: 0,
-      muted: true,
-      title: 'Bump next to 16.3',
-      hash: '9c2d4a',
-      meta: 'Sam · 3h',
-      rails: [{ lane: 0, seg: 'top' }, { lane: 0, seg: 'stub' }],
-      curves: [CURVE_BASE_FORK_FEAT, CURVE_BASE_FORK_SIDE],
-    },
-  ],
-  checks: [
-    { name: 'Tests', value: '42 passed', detail: 'vitest · 42 passed, 0 failed', warnDetail: 'vitest · auth specs flagged risk', time: '38s' },
-    { name: 'Lint', value: 'passed', detail: 'eslint · no problems', time: '9s' },
-    { name: 'Types', value: 'passed', detail: 'tsc --noEmit · 0 errors', time: '6s' },
-    { name: 'Preview', value: 'ready', detail: 'session-refresh.preview.acme.dev', time: '1m 4s' },
-  ],
-};
-
-// ==================== Variation 1: Config Center Diff Approval ====================
-const CONFIG_VAR = {
-  title: 'auth-gateway.json rollout',
-  ref: 'v48',
-  topRowId: 'c-top',
-  mergeBranchRowId: null,
-  featHeadRowId: 'c-feat',
-  mainArrivalRowIds: [],
-  initialPhase: 'conflict',
-  initialMode: 'pro',
-  finalBtnIcon: 'doc',
-  summary: 'Production config drifted while canary-eu tuned burst limits. Pick per-key values with live traffic blast-radius checks before publishing v48.',
-  chipDefault: 'v48 · 3 key conflicts',
-  metaChip: { a: '14 nodes', b: '240k req/s', blocks: ['blk-g', 'blk-g', 'blk-a', 'blk-g'] },
-  labels: {
-    open: 'Pending',
-    mergedStatus: 'Live',
-    topTitleDefault: 'Publish to prod',
-    mergedTitle: 'Published to prod',
-    unitSingular: 'drift',
-    unitPlural: 'drifts',
-    withTarget: 'with prod',
-    resolveBtn: 'Review drifts',
-    autoPick: 'Apply safe',
-    readyMeta: 'verified',
-    readyFooter: 'Safe to publish',
-    readyWarn: 'Publish with',
-    mergeBtn: 'Publish',
-    mergedMeta: 'live',
-    mergedFooter: 'Published to prod',
-    finalBtn: 'Snapshot',
-    needsPick: 'Drift',
-    undo: 'Undo',
-    inspectHint: 'Review',
-  },
-  rows: [
-    {
-      id: 'c-top',
-      lane: 0,
-      isTop: true,
-      title: 'Publish to prod',
-      muted: true,
-      branch: 'prod',
-      branchTone: 'main',
-      branchHiddenInitially: true,
-      rails: [{ lane: 0, seg: 'bottom' }],
-      curves: [CURVE_TOP_MERGE],
-    },
-    {
-      id: 'c-feat',
-      lane: 1,
-      title: 'Raise EU token cache TTL',
-      branch: 'canary-eu',
-      branchTone: 'feat',
-      hash: 'rev48c',
-      meta: 'Maya · 4m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-    },
-    {
-      id: 'c-ttl',
-      lane: 0,
-      muted: true,
-      title: 'session.ttl_sec changed',
-      branch: 'prod',
-      branchTone: 'main',
-      hash: 'rev47b',
-      meta: 'SRE · 11m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'cfg1',
-          file: 'auth-gateway.json',
-          lines: 'session.ttl_sec',
-          recommendedIndex: 2,
-          conflictSnippet: 'prod: 900  vs  canary-eu: 2400',
-          conflictNote: 'Blast radius: 240k active EU sessions',
-          options: [
-            { label: 'Keep Prod', tone: 'neutral', badge: 'Conservative', result: '"ttl_sec": 900', impact: 'No drift · +12% token refresh traffic' },
-            { label: 'Take Canary', tone: 'warn', badge: 'High blast', result: '"ttl_sec": 2400', impact: 'Extends revoked window by +25m' },
-            { label: 'Merge Safe', tone: 'safe', badge: '0 drops', result: '"ttl_sec": 1200, "grace_sec": 180', impact: 'Cuts refresh QPS 18% · revocation SLA safe' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'c-rate',
-      lane: 0,
-      muted: true,
-      title: 'rate_limit & cors updated',
-      hash: 'rev47a',
-      meta: 'Ops · 26m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'cfg2',
-          file: 'auth-gateway.json',
-          lines: 'rate_limit.burst',
-          recommendedIndex: 2,
-          conflictSnippet: 'prod: 1200  vs  canary-eu: 3200',
-          conflictNote: 'Peak surge tolerance per edge POP',
-          options: [
-            { label: 'Keep Prod', tone: 'warn', badge: 'Throttles EU', result: '"burst": 1200', impact: 'Flags 4.2% 429 spikes during checkout peaks' },
-            { label: 'Take Canary', tone: 'neutral', badge: 'Watch CPU', result: '"burst": 3200', impact: 'Clears 429s · +14% peak CPU headroom' },
-            { label: 'Merge Safe', tone: 'safe', badge: 'Balanced', result: '"burst": 2200, "adaptive": true', impact: '0 throttles · CPU stays below 68%' },
-          ],
-        },
-        {
-          id: 'cfg3',
-          file: 'auth-gateway.json',
-          lines: 'cors.allowed_origins',
-          recommendedIndex: 2,
-          conflictSnippet: 'prod: 2 origins  vs  canary-eu: 3 origins',
-          conflictNote: 'Cross-origin allowlist verification',
-          options: [
-            { label: 'Keep Prod', tone: 'warn', badge: 'Blocks EU', result: '["app.acme.dev", "admin.acme.dev"]', impact: 'Blocks eu-preview.acme.dev sign-in calls' },
-            { label: 'Take Canary', tone: 'safe', badge: 'Allowlisted', result: '[...prod, "eu.acme.dev"]', impact: 'All 3 verified TLS origins active' },
-            { label: 'Merge Safe', tone: 'safe', badge: 'Scoped EU', result: '[...prod, "eu.acme.dev:region=eu"]', impact: 'Zero global exposure · EU flows green' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'c-side',
-      lane: 2,
-      muted: true,
-      title: 'Enable OTLP trace sampling',
-      branch: 'hotfix-obs',
-      branchTone: 'side',
-      hash: 'rev46f',
-      meta: 'Sam · 1h',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }, { lane: 2, seg: 'bottom' }],
-    },
-    {
-      id: 'c-base',
-      lane: 0,
-      muted: true,
-      title: 'Baseline schema v4',
-      hash: 'rev460',
-      meta: 'SRE · 3h',
-      rails: [{ lane: 0, seg: 'top' }, { lane: 0, seg: 'stub' }],
-      curves: [CURVE_BASE_FORK_FEAT, CURVE_BASE_FORK_SIDE],
-    },
-  ],
-  checks: [
-    { name: 'Schema', value: 'valid', detail: 'jsonschema · 0 violations', warnDetail: 'blast-radius warning flagged', time: '0.4s' },
-    { name: 'Canary', value: '99.98%', detail: 'eu-west · 14m soak passed', time: '14m' },
-    { name: 'Policy', value: 'passed', detail: 'OPA · secret rotation ok', time: '1.1s' },
-    { name: 'Rollback', value: 'ready', detail: 'snapshot rev47b pinned', time: 'instant' },
-  ],
-};
-
-// ==================== Variation 2: Multi-Agent Viewpoint Conflict Arbitration ====================
-const AGENT_VAR = {
-  title: 'Q4 pricing synthesis',
-  ref: '#42',
-  topRowId: 'a-top',
-  mergeBranchRowId: null,
-  featHeadRowId: 'a-feat',
-  mainArrivalRowIds: [],
-  initialPhase: 'conflict',
-  initialMode: 'pro',
-  finalBtnIcon: 'doc',
-  summary: 'Three parallel agents disagree on quota, SLA, and launch date. Arbitrate each claim inline with live consensus & margin readouts.',
-  chipDefault: '#42 · 3 disputed claims',
-  metaChip: { a: '67% sync', b: '3 agents', blocks: ['blk-g', 'blk-a', 'blk-a', 'blk-g'] },
-  labels: {
-    open: 'Debating',
-    mergedStatus: 'Converged',
-    topTitleDefault: 'Synthesize brief',
-    mergedTitle: 'Consensus ratified',
-    unitSingular: 'dispute',
-    unitPlural: 'disputes',
-    withTarget: 'across agents',
-    resolveBtn: 'Arbitrate claims',
-    autoPick: 'Synthesize all',
-    readyMeta: '100% sync',
-    readyFooter: 'Ready to ratify',
-    readyWarn: 'Ratify with',
-    mergeBtn: 'Ratify',
-    mergedMeta: 'ratified',
-    mergedFooter: 'Consensus ratified',
-    finalBtn: 'Decision Log',
-    needsPick: 'Disputed',
-    undo: 'Undo',
-    inspectHint: 'Weigh',
-  },
-  rows: [
-    {
-      id: 'a-top',
-      lane: 0,
-      isTop: true,
-      title: 'Synthesize brief',
-      muted: true,
-      branch: 'consensus',
-      branchTone: 'main',
-      branchHiddenInitially: true,
-      rails: [{ lane: 0, seg: 'bottom' }],
-      curves: [CURVE_TOP_MERGE],
-    },
-    {
-      id: 'a-feat',
-      lane: 1,
-      title: 'Growth benchmarks compiled',
-      branch: 'researcher',
-      branchTone: 'feat',
-      hash: 'ag-r04',
-      meta: 'Research · 2m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-    },
-    {
-      id: 'a-quota',
-      lane: 0,
-      muted: true,
-      title: 'Free tier quota conflict',
-      branch: 'risk',
-      branchTone: 'main',
-      hash: 'ag-k09',
-      meta: 'Risk · 5m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'ag1',
-          file: 'claim/quota',
-          lines: 'Research vs Finance',
-          recommendedIndex: 2,
-          conflictSnippet: 'Research: 1,000 runs/mo  vs  Finance: 200 runs/mo',
-          conflictNote: 'Gross margin delta: -6.4% vs +4.2%',
-          options: [
-            { label: 'Accept A', tone: 'warn', badge: '-6.4% margin', result: '1,000 free runs/mo for all signups', impact: 'Faster activation, GPU cost overrun risk' },
-            { label: 'Accept B', tone: 'neutral', badge: 'Low funnel', result: '200 free runs/mo hard cap', impact: 'Protects margin, cuts trial-to-paid 11%' },
-            { label: 'Synthesize', tone: 'safe', badge: '+4.2% margin', result: '300 core + 700 burst via referral', impact: 'Viral loop preserved · payback in 3.1 mo' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'a-sla',
-      lane: 0,
-      muted: true,
-      title: 'SLA & launch window split',
-      hash: 'ag-f12',
-      meta: 'Finance · 9m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'ag2',
-          file: 'claim/sla',
-          lines: 'Sales vs Risk',
-          recommendedIndex: 2,
-          conflictSnippet: 'Sales: 99.99% GA  vs  Risk: 99.9% beta',
-          conflictNote: 'Credit liability exposure across enterprise tier',
-          options: [
-            { label: 'Accept A', tone: 'warn', badge: 'High liability', result: '99.99% uptime credit on day one', impact: 'Multi-region failover not soak-tested yet' },
-            { label: 'Accept B', tone: 'neutral', badge: 'Delays deal', result: '99.9% best-effort SLA', impact: 'Stalls 2 Fortune 500 procurement reviews' },
-            { label: 'Synthesize', tone: 'safe', badge: 'Verified path', result: '99.95% GA + 99.99% post-90d soak', impact: 'Unblocks deals with zero unhedged penalty' },
-          ],
-        },
-        {
-          id: 'ag3',
-          file: 'claim/launch',
-          lines: 'Research vs Risk',
-          recommendedIndex: 2,
-          conflictSnippet: 'Research: Ship Nov 4  vs  Risk: Hold Nov 18',
-          conflictNote: 'Overlap with SOC2 pentest signoff',
-          options: [
-            { label: 'Accept A', tone: 'warn', badge: 'Audit gap', result: 'Public GA on Nov 4', impact: 'Ships 10 days before SOC2 report closes' },
-            { label: 'Accept B', tone: 'neutral', badge: 'Safe · slow', result: 'Full hold until Nov 18', impact: 'Misses conference keynote window' },
-            { label: 'Synthesize', tone: 'safe', badge: 'On schedule', result: 'Design partner Nov 4 · GA Nov 18', impact: 'Captures press moment · audit clean' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'a-side',
-      lane: 2,
-      muted: true,
-      title: 'Competitor matrix verified',
-      branch: 'finance',
-      branchTone: 'side',
-      hash: 'ag-c03',
-      meta: 'Finance · 18m',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }, { lane: 2, seg: 'bottom' }],
-    },
-    {
-      id: 'a-base',
-      lane: 0,
-      muted: true,
-      title: 'Prompt brief seeded',
-      hash: 'ag-001',
-      meta: 'Lead · 25m',
-      rails: [{ lane: 0, seg: 'top' }, { lane: 0, seg: 'stub' }],
-      curves: [CURVE_BASE_FORK_FEAT, CURVE_BASE_FORK_SIDE],
-    },
-  ],
-  checks: [
-    { name: 'Citations', value: '18 linked', detail: 'primary sources verified', warnDetail: 'unhedged claim flagged', time: '100%' },
-    { name: 'Math', value: 'checked', detail: 'gross margin model balanced', time: '0.8s' },
-    { name: 'Policy', value: 'aligned', detail: 'SOC2 & billing constraints ok', time: '1.3s' },
-    { name: 'Tone', value: 'neutral', detail: 'bias audit score 0.04', time: '0.6s' },
-  ],
-};
-
-// ==================== Variation 3: Legal Contract Clause Revision ====================
-const CONTRACT_VAR = {
-  title: 'Acme Enterprise MSA',
-  ref: 'v3.2',
-  topRowId: 'l-top',
-  mergeBranchRowId: null,
-  featHeadRowId: 'l-feat',
-  mainArrivalRowIds: [],
-  initialPhase: 'conflict',
-  initialMode: 'pro',
-  finalBtnIcon: 'doc',
-  summary: 'Outside counsel redlined three commercial clauses. Resolve each redline with instant legal-risk scoring and single-clause undo before signature.',
-  chipDefault: 'v3.2 · 3 open redlines',
-  metaChip: { a: 'Risk: Med', b: '3 clauses', blocks: ['blk-a', 'blk-a', 'blk-g', 'blk-p'] },
-  labels: {
-    open: 'In Review',
-    mergedStatus: 'Executed',
-    topTitleDefault: 'Lock execution copy',
-    mergedTitle: 'Executed clean copy',
-    unitSingular: 'redline',
-    unitPlural: 'redlines',
-    withTarget: 'from counsel',
-    resolveBtn: 'Review redlines',
-    autoPick: 'Use balanced',
-    readyMeta: 'cleared',
-    readyFooter: 'Ready to sign off',
-    readyWarn: 'Sign off with',
-    mergeBtn: 'Sign Off',
-    mergedMeta: 'signed',
-    mergedFooter: 'Executed clean copy',
-    finalBtn: 'Clean PDF',
-    needsPick: 'Redline',
-    undo: 'Undo',
-    inspectHint: 'Redline',
-  },
-  rows: [
-    {
-      id: 'l-top',
-      lane: 0,
-      isTop: true,
-      title: 'Lock execution copy',
-      muted: true,
-      branch: 'final',
-      branchTone: 'main',
-      branchHiddenInitially: true,
-      rails: [{ lane: 0, seg: 'bottom' }],
-      curves: [CURVE_TOP_MERGE],
-    },
-    {
-      id: 'l-feat',
-      lane: 1,
-      title: 'Updated DPA appendix',
-      branch: 'legal-draft',
-      branchTone: 'feat',
-      hash: 'cl-14',
-      meta: 'Elena · 1h',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-    },
-    {
-      id: 'l-cap',
-      lane: 0,
-      muted: true,
-      title: '§8.2 Liability cap redlined',
-      branch: 'counsel',
-      branchTone: 'main',
-      hash: 'cl-13',
-      meta: 'Counsel · 2h',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'leg1',
-          file: 'section/8.2',
-          lines: 'Liability Cap',
-          recommendedIndex: 2,
-          conflictSnippet: 'Draft: 12 mo fees  vs  Counsel: Uncapped',
-          conflictNote: 'Board indemnity policy threshold: 24 mo max',
-          options: [
-            { label: 'Keep Draft', tone: 'neutral', badge: 'Stalls close', result: 'Aggregate cap: 12 months fees paid', impact: 'Policy-compliant, counsel likely bounces' },
-            { label: 'Accept Redline', tone: 'warn', badge: 'Risk: High', result: 'Uncapped consequential damages', impact: 'Exceeds D&O insurance ceiling' },
-            { label: 'Balanced', tone: 'safe', badge: 'Risk: Low', result: '12 mo general · 24 mo super-cap (data)', impact: 'Inside insurance policy · closes fast' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'l-ip',
-      lane: 0,
-      muted: true,
-      title: '§6 & §11 IP and notice edits',
-      hash: 'cl-12',
-      meta: 'Counsel · 3h',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }],
-      hunks: [
-        {
-          id: 'leg2',
-          file: 'section/6.4',
-          lines: 'Model Outputs & IP',
-          recommendedIndex: 2,
-          conflictSnippet: 'Draft: Customer owns  vs  Counsel: Shared',
-          conflictNote: 'Training exclusion & foreground IP clause',
-          options: [
-            { label: 'Keep Draft', tone: 'safe', badge: 'Risk: Low', result: 'Customer retains 100% output ownership', impact: 'Standard SaaS terms, zero training rights' },
-            { label: 'Accept Redline', tone: 'warn', badge: 'IP dispute', result: 'Joint IP across derived prompts & weights', impact: 'Blurs core platform ownership boundaries' },
-            { label: 'Balanced', tone: 'safe', badge: 'Risk: Low', result: 'Customer owns outputs; vendor keeps core IP', impact: 'Zero model training · clean mutual boundary' },
-          ],
-        },
-        {
-          id: 'leg3',
-          file: 'section/11.1',
-          lines: 'Termination Notice',
-          recommendedIndex: 2,
-          conflictSnippet: 'Draft: 60 days  vs  Counsel: 15 days',
-          conflictNote: 'Revenue recognition & offboarding window',
-          options: [
-            { label: 'Keep Draft', tone: 'neutral', badge: 'Slow ack', result: '60-day written notice prior to renewal', impact: 'Matches ARR forecast · mild pushback' },
-            { label: 'Accept Redline', tone: 'warn', badge: 'Churn risk', result: '15-day convenience termination w/ refund', impact: 'Impacts quarterly ARR lock' },
-            { label: 'Balanced', tone: 'safe', badge: 'Risk: Low', result: '30-day notice · cure period for breach', impact: 'Fair exit · protects recognized revenue' },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'l-side',
-      lane: 2,
-      muted: true,
-      title: 'Order form pricing locked',
-      branch: 'sales-ops',
-      branchTone: 'side',
-      hash: 'cl-09',
-      meta: 'Alex · 5h',
-      rails: [{ lane: 0, seg: 'full' }, { lane: 1, seg: 'full' }, { lane: 2, seg: 'bottom' }],
-    },
-    {
-      id: 'l-base',
-      lane: 0,
-      muted: true,
-      title: 'Standard MSA template',
-      hash: 'cl-01',
-      meta: 'Legal · 1d',
-      rails: [{ lane: 0, seg: 'top' }, { lane: 0, seg: 'stub' }],
-      curves: [CURVE_BASE_FORK_FEAT, CURVE_BASE_FORK_SIDE],
-    },
-  ],
-  checks: [
-    { name: 'SOC2', value: 'passed', detail: 'Type II addendum attached', warnDetail: 'board escalation required', time: 'ok' },
-    { name: 'GDPR', value: 'signed', detail: 'EU SCCs verified', time: 'ok' },
-    { name: 'Cap', value: 'insured', detail: 'within $5M cyber ceiling', time: 'ok' },
-    { name: 'Audit', value: 'clean', detail: 'all edits attributed', time: 'ok' },
-  ],
-};
+function blurSwap(node, next) {
+  if (!node || node.textContent === next) return;
+  node.classList.add('is-swapping');
+  clearTimeout(node._swapT);
+  node._swapT = setTimeout(() => {
+    node.textContent = next;
+    node.classList.remove('is-swapping');
+  }, 105);
+}
 
 // ==================== Sliding Segmented Control Helper ====================
-function bindSlidingThumb(container, thumb, selector, onChange) {
+function bindSlidingThumb(container, thumb, selector, padPx, onChange) {
   const buttons = Array.from(container.querySelectorAll(selector));
   function moveThumb(btn) {
     if (!btn || !thumb) return;
@@ -744,7 +33,7 @@ function bindSlidingThumb(container, thumb, selector, onChange) {
     const bRect = btn.getBoundingClientRect();
     if (bRect.width === 0) return;
     thumb.style.width = `${bRect.width}px`;
-    thumb.style.transform = `translateX(${bRect.left - cRect.left - 3}px)`;
+    thumb.style.transform = `translateX(${bRect.left - cRect.left - padPx}px)`;
   }
   function setActive(btn) {
     buttons.forEach((b) => {
@@ -766,401 +55,992 @@ function bindSlidingThumb(container, thumb, selector, onChange) {
   return { setActive, sync, buttons };
 }
 
-// ==================== Boot Reproduction & Variations ====================
-const reproHost = document.getElementById('repro-card-host');
-const reproSummaryDrawer = document.getElementById('repro-summary-drawer');
-const reproChipDot = document.getElementById('repro-chip-dot');
-const reproChipText = document.getElementById('repro-chip-text');
-const reasoningToggle = document.getElementById('reasoning-toggle');
-const reasoningDrawer = document.getElementById('reasoning-drawer');
-const reasoningLabel = document.getElementById('reasoning-label');
-const reasoningTime = document.getElementById('reasoning-time');
+// ==================== Botanical Catalog & Florist Layout Slots ====================
+const FLOWERS = [
+  { id: 'burgundy-dahlia', name: 'Dahlia', price: 6 },
+  { id: 'coral-peony', name: 'Peony', price: 7 },
+  { id: 'delphinium', name: 'Delphinium', price: 5 },
+  { id: 'chamomile', name: 'Chamomile', price: 4 },
+  { id: 'crimson-tulip', name: 'Tulip', price: 5 },
+  { id: 'blush-rose', name: 'Garden Rose', price: 6 },
+  { id: 'eucalyptus', name: 'Eucalyptus', price: 4 },
+  { id: 'billy-ball', name: 'Craspedia', price: 3 },
+  { id: 'purple-anemone', name: 'Anemone', price: 6 },
+  { id: 'white-ranunculus', name: 'Ranunculus', price: 5 },
+];
 
-let timers = [];
-function clearTimers() {
-  timers.forEach((id) => clearTimeout(id));
-  timers = [];
+const FLOWER_MAP = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
+
+// 11 curated florist positions pivoting strictly inside the 32px vase mouth (zero floating stems!)
+const BOUQUET_SLOTS = [
+  { neckX: 0, h: 196, rot: 0, scale: 1.04, z: 4 },       // 0: Focal center coral peony
+  { neckX: -3, h: 242, rot: -6, scale: 0.92, z: 2 },     // 1: Tall rear delphinium
+  { neckX: -6, h: 192, rot: -23, scale: 0.94, z: 5 },    // 2: Left tulip
+  { neckX: 4, h: 218, rot: 17, scale: 0.92, z: 2 },      // 3: Rear-right chamomile
+  { neckX: 5, h: 192, rot: 15, scale: 0.96, z: 6 },      // 4: Right-mid white ranunculus
+  { neckX: 1, h: 158, rot: 4, scale: 0.96, z: 8 },       // 5: Front-center purple anemone
+  { neckX: -5, h: 158, rot: -14, scale: 1.02, z: 9 },    // 6: Front-left blush rose
+  { neckX: -7, h: 232, rot: -31, scale: 0.92, z: 1 },    // 7: Far-left eucalyptus arc
+  { neckX: -8, h: 174, rot: -33, scale: 0.88, z: 6 },    // 8: Left accent billy ball
+  { neckX: 8, h: 184, rot: 29, scale: 0.96, z: 7 },      // 9: Far-right burgundy dahlia
+  { neckX: 6, h: 148, rot: 18, scale: 0.96, z: 10 },     // 10: Front-right white ranunculus
+];
+
+const INITIAL_STEMS = [
+  'coral-peony',
+  'delphinium',
+  'crimson-tulip',
+  'chamomile',
+  'white-ranunculus',
+  'purple-anemone',
+];
+
+const DICE_PRESETS = [
+  ['coral-peony', 'delphinium', 'crimson-tulip', 'chamomile', 'white-ranunculus', 'purple-anemone', 'blush-rose', 'eucalyptus', 'billy-ball', 'burgundy-dahlia', 'white-ranunculus'],
+  ['blush-rose', 'eucalyptus', 'chamomile', 'white-ranunculus', 'billy-ball', 'coral-peony'],
+  ['burgundy-dahlia', 'crimson-tulip', 'white-ranunculus', 'eucalyptus', 'purple-anemone', 'blush-rose', 'delphinium'],
+  ['coral-peony', 'blush-rose', 'chamomile', 'billy-ball', 'eucalyptus', 'white-ranunculus', 'crimson-tulip', 'purple-anemone'],
+];
+
+const RECIPIENTS = [
+  { key: 'mum', title: 'For Mum', nextBtn: 'Send some to Maya', reply1: "Oh, they're gorgeous!", reply2: 'You remembered the peonies.' },
+  { key: 'maya', title: 'For Maya', nextBtn: 'Send some to Mum', reply1: 'Wait, these are stunning!', reply2: 'Just put them on my desk.' },
+];
+
+// ==================== REPRODUCTION CONTROLLER ====================
+const reproScreen = document.getElementById('repro-screen');
+const reproAvatar = document.getElementById('repro-avatar');
+const reproChatAvatar = document.getElementById('repro-chat-avatar');
+const reproTitle = document.getElementById('repro-title');
+const reproSub = document.getElementById('repro-sub');
+const reproPrice = document.getElementById('repro-price');
+const btnWrap = document.getElementById('btn-wrap');
+const btnUnwrap = document.getElementById('btn-unwrap');
+const reproNoteInput = document.getElementById('repro-note-input');
+const reproBalancePill = document.getElementById('repro-balance-pill');
+const reproChannelPill = document.getElementById('repro-channel-pill');
+const reproPluckHint = document.getElementById('repro-pluck-hint');
+const reproStemsLayer = document.getElementById('repro-stems-layer');
+const reproVaseViewport = document.getElementById('repro-vase-viewport');
+const reproVaseTrack = document.getElementById('repro-vase-track');
+const reproVaseDots = document.getElementById('repro-vase-dots');
+const reproFlickBundle = document.getElementById('repro-flick-bundle');
+const reproFlickCue = document.getElementById('repro-flick-cue');
+const reproFlickLabel = document.getElementById('repro-flick-label');
+const reproTensionTrack = document.getElementById('repro-tension-track');
+const reproTensionFill = document.getElementById('repro-tension-fill');
+const reproUndoToast = document.getElementById('repro-undo-toast');
+const reproUndoText = document.getElementById('repro-undo-text');
+const btnUndoSend = document.getElementById('btn-undo-send');
+const reproStemTray = document.getElementById('repro-stem-tray');
+const btnDice = document.getElementById('btn-dice');
+const btnVaseMode = document.getElementById('btn-vase-mode');
+const btnSendMaya = document.getElementById('btn-send-maya');
+const reproChatB2 = document.getElementById('repro-chat-b2');
+
+const reproState = {
+  phase: 'compose', // compose | wrap | sending | arrived
+  mode: 'pro',      // original | pro
+  recipientIdx: 0,
+  vaseIdx: 0,
+  vasePickerOpen: false,
+  channel: 'irl',   // irl | digital
+  stems: [...INITIAL_STEMS],
+  diceIdx: 0,
+  sendTimer: null,
+};
+
+// Mount static avatars, kraft wrap, and vases ONCE
+function mountAvatarInto(target, person) {
+  while (target.firstChild) target.removeChild(target.firstChild);
+  target.appendChild(createAvatarSvg(person));
 }
-function wait(ms) {
-  return new Promise((resolve) => {
-    const id = setTimeout(resolve, ms);
-    timers.push(id);
+mountAvatarInto(reproAvatar, 'mum');
+mountAvatarInto(reproChatAvatar, 'mum');
+
+document.getElementById('repro-wrap-back').appendChild(createKraftBackSvg());
+document.getElementById('repro-wrap-front').appendChild(createKraftFrontSvg());
+
+const vaseSlides = Array.from(reproVaseTrack.querySelectorAll('.vase-slide'));
+vaseSlides.forEach((slide, idx) => {
+  slide.appendChild(createVaseSvg(idx));
+  slide.addEventListener('click', () => {
+    if (reproState.phase !== 'compose') return;
+    if (reproState.vasePickerOpen) {
+      setVase(idx);
+      setVasePickerOpen(false);
+    } else {
+      setVase((reproState.vaseIdx + 1) % 3);
+    }
   });
+});
+
+// Mount 11 persistent stem slots (converging cleanly into the single vase mouth!)
+const stemSlotEls = BOUQUET_SLOTS.map((cfg, slotIndex) => {
+  const slot = el('div', 'stem-slot');
+  slot.style.setProperty('--neck-x', `${cfg.neckX}px`);
+  slot.style.setProperty('--stem-h', `${cfg.h}px`);
+  slot.style.setProperty('--stem-rot', `${cfg.rot}deg`);
+  slot.style.setProperty('--stem-scale', String(cfg.scale));
+  slot.style.zIndex = String(cfg.z);
+  slot.dataset.slot = String(slotIndex);
+
+  slot.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (reproState.mode !== 'pro' || reproState.phase !== 'compose') return;
+    if (slotIndex < reproState.stems.length && reproState.stems.length > 1) {
+      reproState.stems.splice(slotIndex, 1);
+      syncBouquetUI();
+    }
+  });
+
+  reproStemsLayer.appendChild(slot);
+  return { el: slot, currentKind: null };
+});
+
+// Mount persistent bottom botanical tray ONCE
+const trayButtons = new Map();
+FLOWERS.forEach((flower) => {
+  const btn = el('button', 'tray-stem-btn');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', `Add ${flower.name}`);
+  btn.appendChild(createFlowerSvg(flower.id, { compact: true }));
+  const dot = el('span', 'tray-count-dot tabular', '0');
+  btn.appendChild(dot);
+
+  btn.addEventListener('click', () => {
+    if (reproState.phase !== 'compose') return;
+    addStem(flower.id);
+  });
+
+  reproStemTray.appendChild(btn);
+  trayButtons.set(flower.id, { btn, dot });
+});
+
+function calcBouquetPrice() {
+  if (reproState.channel === 'digital' && reproState.mode === 'pro') return 0;
+  const vaseCost = reproState.vaseIdx === 1 ? 8 : 6;
+  const stemSum = reproState.stems.reduce((sum, id) => sum + (FLOWER_MAP[id]?.price || 5), 0);
+  return vaseCost + stemSum;
 }
 
-function updateReproChrome(snap) {
-  const showSummary = ['conflict', 'resolving', 'ready', 'merged'].includes(snap.phase);
-  reproSummaryDrawer.classList.toggle('open', showSummary);
+function syncBouquetUI() {
+  const count = reproState.stems.length;
+  const price = calcBouquetPrice();
+  const rec = RECIPIENTS[reproState.recipientIdx];
 
-  reproChipDot.className = 'chip-dot';
-  reproChipText.className = 'chip-text tabular';
-  if (snap.phase === 'committing' || snap.phase === 'pushing' || snap.phase === 'checking') {
-    reproChipDot.classList.add('blue');
-    reproChipText.textContent = snap.phase === 'checking' ? '#128 Checking' : 'Creating PR';
-  } else if (snap.phase === 'conflict') {
-    reproChipDot.classList.add('amber');
-    reproChipText.classList.add('tone-amber');
-    reproChipText.textContent = `#128 ${snap.remaining} ${snap.remaining === 1 ? 'conflict' : 'conflicts'}`;
-  } else if (snap.phase === 'resolving') {
-    reproChipDot.classList.add('amber');
-    reproChipText.textContent = '#128 Resolving';
-  } else if (snap.phase === 'ready') {
-    reproChipDot.classList.add(snap.warns > 0 && snap.mode === 'pro' ? 'amber' : 'green');
-    reproChipText.classList.add(snap.warns > 0 && snap.mode === 'pro' ? 'tone-amber' : 'tone-green');
-    reproChipText.textContent = snap.warns > 0 && snap.mode === 'pro' ? `#128 ${snap.warns} risk` : '#128 Ready to merge';
-  } else if (snap.phase === 'merged') {
-    reproChipDot.classList.add('purple');
-    reproChipText.classList.add('tone-purple');
-    reproChipText.textContent = '#128 Merged';
-  }
-}
-
-async function runOriginalResolveSequence() {
-  clearTimers();
-  reproCard.setPhase('resolving');
-  reproCard.setOriginalResolved(0);
-  await wait(700);
-  reproCard.setOriginalResolved(1);
-  await wait(850);
-  reproCard.setOriginalResolved(2);
-  await wait(850);
-  reproCard.setOriginalResolved(3);
-  await wait(750);
-  reproCard.setPhase('ready');
-}
-
-const reproCard = createGraphCard(reproHost, REPRO_CONFIG, {
-  onStateChange: updateReproChrome,
-  onAction: (phase, mode) => {
-    if (phase === 'conflict') {
-      if (mode === 'original') {
-        runOriginalResolveSequence();
-      } else if (reproCard.getState().expandedRows.size === 0) {
-        reproCard.openFirstUnresolvedRow();
-      } else {
-        reproCard.autoPickAllBest();
+  // Sync persistent 11 slots without wiping container
+  stemSlotEls.forEach((slotObj, i) => {
+    const kind = reproState.stems[i];
+    if (kind) {
+      if (slotObj.currentKind !== kind) {
+        while (slotObj.el.firstChild) slotObj.el.removeChild(slotObj.el.firstChild);
+        slotObj.el.appendChild(createFlowerSvg(kind));
+        slotObj.currentKind = kind;
       }
-    } else if (phase === 'ready') {
-      reproCard.setPhase('merged');
-    } else if (phase === 'merged') {
-      reproCard.reset('conflict');
+      // Subtle center hero adjustment if only 1 stem
+      if (count === 1 && i === 0) {
+        slotObj.el.style.setProperty('--stem-h', '224px');
+        slotObj.el.style.setProperty('--stem-scale', '1.1');
+      } else {
+        slotObj.el.style.setProperty('--stem-h', `${BOUQUET_SLOTS[i].h}px`);
+        slotObj.el.style.setProperty('--stem-scale', String(BOUQUET_SLOTS[i].scale));
+      }
+      requestAnimationFrame(() => slotObj.el.classList.add('active'));
+    } else {
+      slotObj.el.classList.remove('active');
     }
-  },
-});
+  });
 
-// Expandable thinking disclosure
-reasoningToggle.addEventListener('click', () => {
-  const open = reasoningToggle.getAttribute('aria-expanded') === 'true';
-  reasoningToggle.setAttribute('aria-expanded', String(!open));
-  reasoningDrawer.classList.toggle('open', !open);
-});
+  // Update tray counters
+  const freq = {};
+  reproState.stems.forEach((id) => { freq[id] = (freq[id] || 0) + 1; });
+  for (const [id, { dot }] of trayButtons.entries()) {
+    const n = freq[id] || 0;
+    dot.textContent = String(n);
+    dot.classList.toggle('visible', n > 0);
+  }
 
-async function playFullReproSequence() {
-  clearTimers();
-  reasoningLabel.textContent = 'Thinking';
-  reasoningTime.textContent = '0s';
-  reproCard.reset('committing');
-  await wait(650);
-  reasoningTime.textContent = '2s';
-  reproCard.setPhase('pushing');
-  await wait(750);
-  reasoningTime.textContent = '5s';
-  reproCard.setPhase('checking');
-  await wait(900);
-  reasoningLabel.textContent = 'Worked for';
-  reproCard.setPhase('conflict');
-  if (reproCard.getState().mode === 'original') {
-    await wait(900);
-    await runOriginalResolveSequence();
-    await wait(1100);
-    reproCard.setPhase('merged');
+  // Header & price
+  if (reproState.phase === 'arrived') {
+    blurSwap(reproTitle, 'Arrived');
+    blurSwap(reproSub, 'Today, 11:42');
+  } else {
+    blurSwap(reproTitle, rec.title);
+    const deliveryTxt = reproState.channel === 'digital' && reproState.mode === 'pro' ? 'instant card' : 'by noon';
+    blurSwap(reproSub, `${count} ${count === 1 ? 'stem' : 'stems'}, ${deliveryTxt}`);
+  }
+
+  reproPrice.textContent = price === 0 ? 'Free' : `$${price}`;
+  btnWrap.classList.toggle('hidden', count === 0);
+
+  // Studio Pro balance pill
+  reproBalancePill.classList.remove('tone-balanced', 'tone-full');
+  if (count <= 3) {
+    reproBalancePill.textContent = `Minimal · ${count}/11`;
+  } else if (count <= 9) {
+    reproBalancePill.textContent = `Balanced · ${count}/11`;
+    reproBalancePill.classList.add('tone-balanced');
+  } else {
+    reproBalancePill.textContent = `Lush · ${count}/11`;
+    reproBalancePill.classList.add('tone-full');
+  }
+
+  reproChannelPill.textContent = reproState.channel === 'irl' ? 'IRL Florist · Noon' : 'Digital Card · Free';
+  reproPluckHint.classList.toggle('show', reproState.mode === 'pro' && reproState.phase === 'compose' && !reproState.vasePickerOpen && count > 1);
+}
+
+function addStem(flowerId) {
+  if (reproState.stems.length >= BOUQUET_SLOTS.length) {
+    // Rotate oldest accent out gracefully when at cap
+    reproState.stems.shift();
+  }
+  reproState.stems.push(flowerId);
+  syncBouquetUI();
+}
+
+function setVase(idx) {
+  reproState.vaseIdx = idx;
+  const step = reproState.vasePickerOpen ? 132 : 294;
+  reproVaseTrack.style.transform = `translateX(${-idx * step}px)`;
+  reproVaseDots.querySelectorAll('.vase-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+  syncBouquetUI();
+}
+
+function setVasePickerOpen(open) {
+  reproState.vasePickerOpen = open;
+  reproVaseViewport.classList.toggle('peeking', open);
+  reproVaseDots.classList.toggle('visible', open);
+  btnVaseMode.classList.toggle('active-ring', open);
+  setVase(reproState.vaseIdx);
+}
+
+function setReproPhase(nextPhase) {
+  clearTimeout(reproState.sendTimer);
+  reproState.phase = nextPhase;
+  reproScreen.dataset.phase = nextPhase;
+  reproFlickBundle.style.transform = '';
+  reproTensionTrack.classList.remove('visible');
+  reproTensionFill.style.width = '0%';
+  reproTensionFill.classList.remove('locked');
+  reproFlickLabel.textContent = 'Flick it up to send';
+
+  if (nextPhase !== 'compose') setVasePickerOpen(false);
+  if (nextPhase !== 'sending') reproUndoToast.classList.remove('visible');
+
+  // Dynamic dock button label
+  const nextDockBtn = document.getElementById('btn-repro-next');
+  if (nextPhase === 'compose') nextDockBtn.textContent = 'Wrap & Flick';
+  else if (nextPhase === 'wrap') nextDockBtn.textContent = 'Flick Up';
+  else nextDockBtn.textContent = 'Compose New';
+
+  syncBouquetUI();
+}
+
+function triggerSendFlight() {
+  const rec = RECIPIENTS[reproState.recipientIdx];
+  setReproPhase('sending');
+
+  if (reproState.mode === 'pro') {
+    reproUndoText.textContent = `Sending to ${rec.key === 'mum' ? 'Mum' : 'Maya'} · ${reproState.channel === 'irl' ? 'Noon' : 'Now'}`;
+    reproUndoToast.classList.add('visible');
+    reproState.sendTimer = setTimeout(() => {
+      reproUndoToast.classList.remove('visible');
+      setReproPhase('arrived');
+    }, 2400);
+  } else {
+    reproState.sendTimer = setTimeout(() => {
+      setReproPhase('arrived');
+    }, 760);
   }
 }
 
-reasoningLabel.textContent = 'Worked for';
-reasoningTime.textContent = '5s';
+// Real Pointer Drag Flick-Up Physics on Wrapped Bouquet
+function bindFlickGesture(bundleEl, screenEl, tensionTrack, tensionFill, labelEl, onLaunch) {
+  let dragging = false;
+  let startY = 0;
+  let dy = 0;
 
-// Top Navigation
-const navCtrl = bindSlidingThumb(
-  document.getElementById('top-nav'),
-  document.getElementById('nav-seg-thumb'),
-  '.nav-pill',
-  (btn) => {
-    const tab = btn.dataset.tab;
-    document.getElementById('panel-lab').classList.toggle('active', tab === 'lab');
-    document.getElementById('panel-variations').classList.toggle('active', tab === 'variations');
-    if (tab === 'variations') {
-      requestAnimationFrame(() => varSegCtrl.sync());
+  bundleEl.addEventListener('pointerdown', (e) => {
+    if (screenEl.dataset.phase !== 'wrap') return;
+    dragging = true;
+    startY = e.clientY;
+    dy = 0;
+    bundleEl.classList.add('dragging');
+    bundleEl.setPointerCapture?.(e.pointerId);
+    if (tensionTrack) tensionTrack.classList.add('visible');
+  });
+
+  bundleEl.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    dy = Math.min(24, e.clientY - startY);
+    const pull = Math.max(0, -dy);
+    const threshold = screenEl.dataset.mode === 'original' ? 38 : 78;
+    const pct = Math.min(100, Math.round((pull / threshold) * 100));
+    bundleEl.style.transform = `translateY(${-20 + dy * 0.72}px) scale(${0.92 - pull * 0.0005})`;
+    if (tensionFill) {
+      tensionFill.style.width = `${pct}%`;
+      tensionFill.classList.toggle('locked', pct >= 100);
     }
-  }
-);
+    if (labelEl) {
+      labelEl.textContent = pct >= 100 ? 'Release to send' : (screenEl.dataset.mode === 'original' ? 'Flick it up to send' : 'Pull higher to lock');
+    }
+  });
 
-// Dock Mode Toggle (Original vs Studio Pro)
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    bundleEl.classList.remove('dragging');
+    const pull = Math.max(0, -dy);
+    const threshold = screenEl.dataset.mode === 'original' ? 38 : 78;
+    if (pull >= threshold) {
+      onLaunch();
+    } else {
+      bundleEl.style.transform = '';
+      if (tensionTrack) tensionTrack.classList.remove('visible');
+      if (tensionFill) {
+        tensionFill.style.width = '0%';
+        tensionFill.classList.remove('locked');
+      }
+      if (labelEl) labelEl.textContent = 'Flick it up to send';
+    }
+  };
+
+  bundleEl.addEventListener('pointerup', endDrag);
+  bundleEl.addEventListener('pointercancel', endDrag);
+}
+
+bindFlickGesture(reproFlickBundle, reproScreen, reproTensionTrack, reproTensionFill, reproFlickLabel, triggerSendFlight);
+
+// Wire Reproduction buttons
+btnWrap.addEventListener('click', () => setReproPhase('wrap'));
+btnUnwrap.addEventListener('click', () => setReproPhase('compose'));
+reproFlickCue.addEventListener('click', () => {
+  if (reproState.phase === 'wrap') triggerSendFlight();
+});
+btnUndoSend.addEventListener('click', () => {
+  clearTimeout(reproState.sendTimer);
+  setReproPhase('wrap');
+});
+
+btnDice.addEventListener('click', () => {
+  reproState.diceIdx = (reproState.diceIdx + 1) % DICE_PRESETS.length;
+  reproState.stems = [...DICE_PRESETS[reproState.diceIdx]];
+  syncBouquetUI();
+});
+
+btnVaseMode.addEventListener('click', () => {
+  setVasePickerOpen(!reproState.vasePickerOpen);
+});
+
+reproVaseDots.querySelectorAll('.vase-dot').forEach((dot) => {
+  dot.addEventListener('click', () => setVase(Number(dot.dataset.vase)));
+});
+
+reproChannelPill.addEventListener('click', () => {
+  reproState.channel = reproState.channel === 'irl' ? 'digital' : 'irl';
+  syncBouquetUI();
+});
+
+btnSendMaya.addEventListener('click', () => {
+  reproState.recipientIdx = (reproState.recipientIdx + 1) % RECIPIENTS.length;
+  const rec = RECIPIENTS[reproState.recipientIdx];
+  mountAvatarInto(reproAvatar, rec.key);
+  mountAvatarInto(reproChatAvatar, rec.key);
+  document.querySelector('#repro-arrived-dock .b1').textContent = rec.reply1;
+  reproChatB2.textContent = rec.reply2;
+  btnSendMaya.textContent = rec.nextBtn;
+  reproNoteInput.value = '';
+  reproState.stems = [...INITIAL_STEMS];
+  setReproPhase('compose');
+});
+
+// Dock Controls for Reproduction
 const modeSegCtrl = bindSlidingThumb(
   document.getElementById('repro-mode-seg'),
   document.getElementById('repro-mode-thumb'),
   '.mini-seg-btn',
+  2.5,
   (btn) => {
-    clearTimers();
-    const nextMode = btn.dataset.mode;
-    reproCard.setMode(nextMode);
-    if (reproCard.getState().phase === 'conflict' && nextMode === 'pro') {
-      reproCard.expandRow('main-read', true);
-    }
+    reproState.mode = btn.dataset.mode;
+    reproScreen.dataset.mode = reproState.mode;
+    syncBouquetUI();
   }
 );
 
-// Fix thumb offset for mini-seg (padding 2.5px vs 3px)
-const origMiniSync = modeSegCtrl.sync;
-modeSegCtrl.sync = () => {
-  const seg = document.getElementById('repro-mode-seg');
-  const thumb = document.getElementById('repro-mode-thumb');
-  const btn = seg.querySelector('.mini-seg-btn.active');
-  if (!btn) return;
-  const cRect = seg.getBoundingClientRect();
-  const bRect = btn.getBoundingClientRect();
-  if (bRect.width === 0) return;
-  thumb.style.width = `${bRect.width}px`;
-  thumb.style.transform = `translateX(${bRect.left - cRect.left - 2.5}px)`;
-};
-requestAnimationFrame(modeSegCtrl.sync);
-
-document.getElementById('btn-play').addEventListener('click', playFullReproSequence);
-document.getElementById('btn-reset').addEventListener('click', () => {
-  clearTimers();
-  reasoningLabel.textContent = 'Worked for';
-  reasoningTime.textContent = '5s';
-  reproCard.reset('conflict');
+document.getElementById('btn-repro-next').addEventListener('click', () => {
+  if (reproState.phase === 'compose') {
+    if (!reproNoteInput.value) reproNoteInput.value = 'Happy birthday, Mum';
+    setReproPhase('wrap');
+  } else if (reproState.phase === 'wrap') {
+    triggerSendFlight();
+  } else {
+    setReproPhase('compose');
+  }
 });
 
-// ==================== Mount All 3 Persistent Variations ====================
-const varMeta = {
-  config: CONFIG_VAR,
-  agent: AGENT_VAR,
-  contract: CONTRACT_VAR,
-};
-const varCards = {};
-let activeVarKey = 'config';
+document.getElementById('btn-repro-reset').addEventListener('click', () => {
+  clearTimeout(reproState.sendTimer);
+  reproState.recipientIdx = 0;
+  mountAvatarInto(reproAvatar, 'mum');
+  mountAvatarInto(reproChatAvatar, 'mum');
+  reproState.stems = [...INITIAL_STEMS];
+  reproState.channel = 'irl';
+  reproNoteInput.value = '';
+  setVase(0);
+  setReproPhase('compose');
+});
 
-const varSummaryEl = document.getElementById('var-summary-text');
-const varChipDot = document.getElementById('var-chip-dot');
-const varChipText = document.getElementById('var-chip-text');
-const varMetaChip = document.getElementById('var-meta-chip');
+// ==================== 3 PERSISTENT CROSS-DOMAIN VARIATIONS ====================
+function buildVariationPhone(host, cfg) {
+  const screen = el('div', 'phone-screen');
+  screen.dataset.phase = 'compose';
+  screen.dataset.mode = 'pro';
 
-function updateVarChrome(key) {
-  if (key !== activeVarKey) return;
-  const cfg = varMeta[key];
-  const snap = varCards[key].getState();
-  varSummaryEl.textContent = cfg.summary;
+  // Status bar
+  const sb = el('div', 'ios-statusbar');
+  sb.setAttribute('aria-hidden', 'true');
+  sb.append(el('span', 'ios-time tabular', '9:41'), el('span', 'ios-island'));
+  const icons = el('span', 'ios-icons');
+  icons.appendChild(el('span', '', '5G'));
+  icons.style.fontSize = '10px';
+  icons.style.fontWeight = '600';
+  sb.appendChild(icons);
+  screen.appendChild(sb);
 
-  varChipDot.className = 'chip-dot';
-  varChipText.className = 'chip-text tabular';
-  if (snap.phase === 'conflict') {
-    varChipDot.classList.add('amber');
-    varChipText.classList.add('tone-amber');
-    varChipText.textContent = `${cfg.ref} · ${snap.remaining} ${snap.remaining === 1 ? cfg.labels.unitSingular : cfg.labels.unitPlural}`;
-  } else if (snap.phase === 'ready') {
-    varChipDot.classList.add(snap.warns > 0 ? 'amber' : 'green');
-    varChipText.classList.add(snap.warns > 0 ? 'tone-amber' : 'tone-green');
-    varChipText.textContent = snap.warns > 0 ? `${cfg.ref} · ${snap.warns} warning${snap.warns > 1 ? 's' : ''}` : `${cfg.ref} · ${cfg.labels.readyMeta}`;
-  } else if (snap.phase === 'merged') {
-    varChipDot.classList.add('purple');
-    varChipText.classList.add('tone-purple');
-    varChipText.textContent = `${cfg.ref} · ${cfg.labels.mergedStatus}`;
-  }
+  // Header
+  const header = el('div', 'app-header');
+  const hRow = el('div', 'header-compose-row');
+  const recGroup = el('div', 'recipient-group');
+  const av = el('div', 'recipient-avatar');
+  av.appendChild(createAvatarSvg(cfg.person));
+  const recCopy = el('div', 'recipient-copy');
+  const titleEl = el('div', 'recipient-title blur-swap', cfg.title);
+  const subEl = el('div', 'recipient-sub tabular blur-swap', '');
+  recCopy.append(titleEl, subEl);
+  recGroup.append(av, recCopy);
 
-  while (varMetaChip.firstChild) varMetaChip.removeChild(varMetaChip.firstChild);
-  const s1 = document.createElement('span');
-  s1.style.fontWeight = '550';
-  const s2 = document.createElement('span');
-  const resolved = 3 - snap.remaining;
-  let blocks = cfg.metaChip.blocks;
+  const ctaBtn = el('button', 'wrap-cta tabular');
+  ctaBtn.type = 'button';
+  const ctaVerb = el('span', 'wrap-cta-verb', cfg.wrapVerb);
+  const ctaMeta = el('span', 'wrap-cta-price', '');
+  ctaBtn.append(ctaVerb, ctaMeta);
+  hRow.append(recGroup, ctaBtn);
 
-  if (key === 'config') {
-    s1.textContent = '14 nodes';
-    s1.style.color = '#1d1d1f';
-    if (snap.phase === 'merged') {
-      s2.textContent = '240k req/s · safe';
-      s2.style.color = '#7c3aed';
-      blocks = ['blk-p', 'blk-p', 'blk-g', 'blk-g'];
-    } else if (snap.warns > 0) {
-      s2.textContent = `${snap.warns} blast warn`;
-      s2.style.color = '#d97706';
-      blocks = ['blk-g', 'blk-a', 'blk-a', 'blk-r'];
-    } else {
-      s2.textContent = '240k req/s';
-      s2.style.color = '#5c5c63';
-      blocks = resolved === 3 ? ['blk-g', 'blk-g', 'blk-g', 'blk-g'] : cfg.metaChip.blocks;
-    }
-  } else if (key === 'agent') {
-    const syncPct = Math.round(67 + (resolved / 3) * 33);
-    s1.textContent = `${syncPct}% sync`;
-    s1.style.color = snap.phase === 'merged' ? '#7c3aed' : (syncPct === 100 && snap.warns === 0 ? '#16a34a' : '#1d1d1f');
-    s2.textContent = '3 agents';
-    blocks = snap.phase === 'merged'
-      ? ['blk-p', 'blk-p', 'blk-p', 'blk-g']
-      : (snap.warns > 0 ? ['blk-g', 'blk-a', 'blk-r', 'blk-g'] : (syncPct === 100 ? ['blk-g', 'blk-g', 'blk-g', 'blk-g'] : cfg.metaChip.blocks));
-  } else {
-    const riskText = snap.warns > 0 ? 'Risk: High' : (resolved === 3 ? 'Risk: Low' : 'Risk: Med');
-    s1.textContent = riskText;
-    s1.style.color = snap.warns > 0 ? '#dc2626' : (resolved === 3 ? (snap.phase === 'merged' ? '#7c3aed' : '#16a34a') : '#d97706');
-    s2.textContent = '3 clauses';
-    blocks = snap.phase === 'merged'
-      ? ['blk-p', 'blk-p', 'blk-g', 'blk-g']
-      : (snap.warns > 0 ? ['blk-r', 'blk-r', 'blk-a', 'blk-g'] : (resolved === 3 ? ['blk-g', 'blk-g', 'blk-g', 'blk-g'] : cfg.metaChip.blocks));
-  }
+  const wrapRow = el('div', 'header-wrap-row');
+  const noteInput = el('input', 'note-input');
+  noteInput.type = 'text';
+  noteInput.placeholder = cfg.notePlaceholder;
+  noteInput.value = cfg.defaultNote;
+  const closeBtn = el('button', 'circle-icon-btn');
+  closeBtn.type = 'button';
+  closeBtn.textContent = '×';
+  closeBtn.style.fontSize = '16px';
+  wrapRow.append(noteInput, closeBtn);
 
-  const blk = document.createElement('span');
-  blk.className = 'diff-blocks';
-  blocks.forEach((c) => {
-    const i = document.createElement('i');
-    i.className = c;
-    blk.appendChild(i);
-  });
-  varMetaChip.append(s1, s2, blk);
-}
+  header.append(hRow, wrapRow);
+  screen.appendChild(header);
 
-for (const key of ['config', 'agent', 'contract']) {
-  const host = document.getElementById(`var-host-${key}`);
-  const cfg = varMeta[key];
-  varCards[key] = createGraphCard(host, cfg, {
-    onStateChange: () => {
-      if (varCards[key]) updateVarChrome(key);
-    },
-    onAction: (phase) => {
-      if (phase === 'conflict') {
-        if (varCards[key].getState().expandedRows.size === 0) varCards[key].openFirstUnresolvedRow();
-        else varCards[key].autoPickAllBest();
-      } else if (phase === 'ready') {
-        varCards[key].setPhase('merged');
-      } else if (phase === 'merged') {
-        varCards[key].reset('conflict');
+  // Stage
+  const stage = el('div', 'bouquet-stage');
+  const bundle = el('div', 'flick-bundle');
+  bundle.style.height = '310px';
+  const visualWrap = el('div', 'var-stage-visual');
+  bundle.appendChild(visualWrap);
+  stage.appendChild(bundle);
+
+  const flickCue = el('div', 'flick-cue');
+  const tTrack = el('div', 'tension-track');
+  const tFill = el('span', 'tension-fill');
+  tTrack.appendChild(tFill);
+  const fLabel = el('span', 'flick-label', cfg.flickCue);
+  flickCue.append(tTrack, fLabel);
+  stage.appendChild(flickCue);
+
+  const undoToast = el('div', 'undo-toast');
+  const undoTxt = el('span', 'undo-toast-text', cfg.sendingLabel);
+  const undoBtn = el('button', 'undo-toast-btn', 'Undo');
+  undoBtn.type = 'button';
+  undoToast.append(undoTxt, undoBtn);
+  stage.appendChild(undoToast);
+
+  screen.appendChild(stage);
+
+  // Bottom area: ingredient tray + arrived dock
+  const bottom = el('div', 'bottom-tray-area');
+  bottom.style.height = '106px';
+  const tray = el('div', 'var-tray');
+  bottom.appendChild(tray);
+
+  const arrived = el('div', 'arrived-dock');
+  const cStack = el('div', 'chat-stack');
+  const cAv = el('div', 'chat-avatar');
+  cAv.appendChild(createAvatarSvg(cfg.person));
+  const cBubbles = el('div', 'chat-bubbles');
+  cBubbles.append(el('div', 'chat-bubble b1', cfg.reply1), el('div', 'chat-bubble b2', cfg.reply2));
+  cStack.append(cAv, cBubbles);
+  const nextBtn = el('button', 'next-cta', cfg.nextCta);
+  nextBtn.type = 'button';
+  arrived.append(cStack, nextBtn);
+  bottom.appendChild(arrived);
+  screen.appendChild(bottom);
+
+  screen.appendChild(el('div', 'ios-home-bar'));
+  host.appendChild(screen);
+
+  // State & domain-specific persistent stage DOM
+  const vState = {
+    phase: 'compose',
+    vesselIdx: 0,
+    selected: new Set(cfg.initialIds),
+    timer: null,
+  };
+
+  let syncVisual = () => {};
+
+  if (cfg.kind === 'matcha') {
+    const vessel = el('div', 'cup-vessel');
+    vessel.dataset.vessel = '0';
+    const body = el('div', 'cup-body');
+    const lid = el('div', 'cup-lid');
+    const sleeve = el('div', 'cup-sleeve');
+    const sTitle = el('span', 'cup-sleeve-title', 'FOR ALEX');
+    const sNote = el('span', 'cup-sleeve-note', cfg.defaultNote);
+    sleeve.append(sTitle, sNote);
+    noteInput.addEventListener('input', () => { sNote.textContent = noteInput.value || cfg.defaultNote; });
+
+    const layerMap = new Map();
+    cfg.items.forEach((item) => {
+      const layer = el('div', `cup-layer${item.lightInk ? ' light-ink' : ''}`);
+      layer.style.background = item.color;
+      layer.style.setProperty('--layer-h', `${item.height}px`);
+      layer.appendChild(el('span', 'cup-layer-label', item.name));
+      layer.addEventListener('click', () => {
+        if (vState.phase !== 'compose' || vState.selected.size <= 1) return;
+        vState.selected.delete(item.id);
+        syncAll();
+      });
+      body.appendChild(layer);
+      layerMap.set(item.id, layer);
+    });
+    vessel.append(body, lid, sleeve);
+    visualWrap.appendChild(vessel);
+
+    syncVisual = () => {
+      vessel.dataset.vessel = String(vState.vesselIdx);
+      for (const [id, layer] of layerMap.entries()) {
+        layer.classList.toggle('active', vState.selected.has(id));
       }
-    },
+    };
+  } else if (cfg.kind === 'vinyl') {
+    const assembly = el('div', 'vinyl-assembly');
+    const disc = el('div', 'vinyl-disc');
+    disc.dataset.vessel = '0';
+    const grooveMap = new Map();
+    cfg.items.forEach((item, idx) => {
+      const size = 90 + idx * 17;
+      const g = el('span', 'vinyl-groove');
+      g.style.width = `${size}px`;
+      g.style.height = `${size}px`;
+      g.style.setProperty('--groove-color', item.color);
+      disc.appendChild(g);
+      grooveMap.set(item.id, g);
+    });
+    const center = el('div', 'vinyl-center-label');
+    center.append(el('span', 'vinyl-spindle'), el('span', 'vinyl-side-txt', 'SIDE A'));
+    disc.appendChild(center);
+
+    const jacket = el('div', 'vinyl-jacket');
+    jacket.appendChild(el('span', 'vinyl-obi', 'SIDE A'));
+    const jCopy = el('div', 'vinyl-jacket-copy');
+    const jTitle = el('span', 'vinyl-jacket-title', cfg.defaultNote);
+    const jSub = el('span', 'vinyl-jacket-sub tabular', '');
+    jCopy.append(jTitle, jSub);
+    jacket.appendChild(jCopy);
+    noteInput.addEventListener('input', () => { jTitle.textContent = noteInput.value || cfg.defaultNote; });
+
+    assembly.append(disc, jacket);
+    visualWrap.appendChild(assembly);
+
+    syncVisual = () => {
+      disc.dataset.vessel = String(vState.vesselIdx);
+      for (const [id, g] of grooveMap.entries()) {
+        g.classList.toggle('active', vState.selected.has(id));
+      }
+      jSub.textContent = `${vState.selected.size} tracks · custom press`;
+    };
+  } else {
+    const box = el('div', 'parcel-box');
+    box.dataset.vessel = '0';
+    const cavity = el('div', 'parcel-cavity');
+    const slotMap = new Map();
+    cfg.items.forEach((item) => {
+      const sl = el('div', 'parcel-slot');
+      sl.append(createCareItemSvg(item.icon), el('span', 'parcel-slot-name', item.short));
+      sl.addEventListener('click', () => {
+        if (vState.phase !== 'compose' || vState.selected.size <= 1) return;
+        vState.selected.delete(item.id);
+        syncAll();
+      });
+      cavity.appendChild(sl);
+      slotMap.set(item.id, sl);
+    });
+    const lid = el('div', 'parcel-lid');
+    lid.append(el('span', 'parcel-twine-h'), el('span', 'parcel-twine-v'), el('span', 'wax-seal', 'L'));
+    const pTag = el('span', 'parcel-tag', cfg.defaultNote);
+    lid.appendChild(pTag);
+    noteInput.addEventListener('input', () => { pTag.textContent = noteInput.value || cfg.defaultNote; });
+
+    box.append(cavity, lid);
+    visualWrap.appendChild(box);
+
+    syncVisual = () => {
+      box.dataset.vessel = String(vState.vesselIdx);
+      for (const [id, sl] of slotMap.entries()) {
+        sl.classList.toggle('filled', vState.selected.has(id));
+      }
+    };
+  }
+
+  // Mount persistent ingredient buttons in tray
+  const ingBtnMap = new Map();
+  cfg.items.forEach((item) => {
+    const btn = el('button', 'var-ing-btn');
+    btn.type = 'button';
+    const sw = el('span', 'var-ing-swatch');
+    sw.style.background = item.swatch || item.color;
+    btn.append(sw, el('span', 'var-ing-name', item.short || item.name), el('span', 'var-ing-sub tabular', item.sub));
+    btn.addEventListener('click', () => {
+      if (vState.phase !== 'compose') return;
+      if (vState.selected.has(item.id)) {
+        if (vState.selected.size > 1) vState.selected.delete(item.id);
+      } else {
+        vState.selected.add(item.id);
+      }
+      syncAll();
+    });
+    tray.appendChild(btn);
+    ingBtnMap.set(item.id, btn);
   });
+
+  function syncAll() {
+    syncVisual();
+    for (const [id, btn] of ingBtnMap.entries()) {
+      btn.classList.toggle('picked', vState.selected.has(id));
+    }
+    const itemsPicked = cfg.items.filter((i) => vState.selected.has(i.id));
+    if (vState.phase === 'arrived') {
+      blurSwap(titleEl, cfg.arrivedTitle);
+      blurSwap(subEl, cfg.arrivedSub);
+    } else {
+      blurSwap(titleEl, cfg.title);
+      blurSwap(subEl, cfg.formatSub(itemsPicked, vState.vesselIdx));
+    }
+    ctaMeta.textContent = cfg.formatMeta(itemsPicked);
+  }
+
+  function setPhase(next) {
+    clearTimeout(vState.timer);
+    vState.phase = next;
+    screen.dataset.phase = next;
+    bundle.style.transform = '';
+    tTrack.classList.remove('visible');
+    tFill.style.width = '0%';
+    tFill.classList.remove('locked');
+    fLabel.textContent = cfg.flickCue;
+    if (next !== 'sending') undoToast.classList.remove('visible');
+    syncAll();
+  }
+
+  function launch() {
+    setPhase('sending');
+    undoToast.classList.add('visible');
+    vState.timer = setTimeout(() => {
+      undoToast.classList.remove('visible');
+      setPhase('arrived');
+    }, 1350);
+  }
+
+  bindFlickGesture(bundle, screen, tTrack, tFill, fLabel, launch);
+  ctaBtn.addEventListener('click', () => setPhase('wrap'));
+  closeBtn.addEventListener('click', () => setPhase('compose'));
+  flickCue.addEventListener('click', () => { if (vState.phase === 'wrap') launch(); });
+  undoBtn.addEventListener('click', () => setPhase('wrap'));
+  nextBtn.addEventListener('click', () => reset());
+
+  function reset() {
+    vState.selected = new Set(cfg.initialIds);
+    vState.vesselIdx = 0;
+    noteInput.value = cfg.defaultNote;
+    setPhase('compose');
+  }
+
+  syncAll();
+
+  return {
+    getPhase: () => vState.phase,
+    setPhase,
+    launch,
+    reset,
+    nextVessel: () => {
+      vState.vesselIdx = (vState.vesselIdx + 1) % 3;
+      syncAll();
+    },
+    toggleItem: (id, on) => {
+      if (on) vState.selected.add(id);
+      else vState.selected.delete(id);
+      syncAll();
+    },
+  };
 }
+
+const MATCHA_CFG = {
+  kind: 'matcha',
+  person: 'alex',
+  title: 'For Alex',
+  wrapVerb: 'Seal',
+  notePlaceholder: 'Write on the cup',
+  defaultNote: 'Good luck today!',
+  flickCue: 'Flick up to send coffee',
+  sendingLabel: 'Sending order · Counter 2',
+  arrivedTitle: 'Ready Now',
+  arrivedSub: 'Counter #2 · Cup 14',
+  reply1: 'Wait, oat milk + yuzu?!',
+  reply2: "You're a lifesaver.",
+  nextCta: 'Treat Maya next',
+  initialIds: ['oat', 'matcha', 'ice'],
+  items: [
+    { id: 'oat', name: 'Oat Milk', short: 'Oat Milk', sub: '$1.50', price: 1.5, color: 'linear-gradient(180deg, #f3ece0, #e5dac6)', lightInk: true, height: 42 },
+    { id: 'matcha', name: 'Ceremonial Matcha', short: 'Matcha', sub: '$3.50', price: 3.5, color: 'linear-gradient(180deg, #65a30d, #3f6212)', height: 38 },
+    { id: 'espresso', name: 'Espresso Shot', short: 'Espresso', sub: '$1.50', price: 1.5, color: 'linear-gradient(180deg, #5c3317, #2c1507)', height: 24 },
+    { id: 'ice', name: 'Clear Ice', short: 'Ice Cubes', sub: 'Free', price: 0, color: 'linear-gradient(180deg, rgba(219,234,254,0.85), rgba(147,197,253,0.45))', lightInk: true, height: 22 },
+    { id: 'yuzu', name: 'Yuzu Honey', short: 'Yuzu', sub: '$1.00', price: 1.0, color: 'linear-gradient(180deg, #fde047, #eab308)', lightInk: true, height: 20 },
+    { id: 'foam', name: 'Vanilla Foam', short: 'Cold Foam', sub: '$1.00', price: 1.0, color: 'linear-gradient(180deg, #ffffff, #f3f1ea)', lightInk: true, height: 26 },
+  ],
+  formatSub: (picked, vIdx) => `${picked.length} layers · ${['Glass', 'Ceramic', 'Flask'][vIdx]}`,
+  formatMeta: (picked) => `$${(1.5 + picked.reduce((a, b) => a + b.price, 0)).toFixed(2)}`,
+};
+
+const VINYL_CFG = {
+  kind: 'vinyl',
+  person: 'maya',
+  title: 'For Maya',
+  wrapVerb: 'Press',
+  notePlaceholder: 'Name Side A',
+  defaultNote: 'Late Night Drives',
+  flickCue: 'Flick up to drop record',
+  sendingLabel: 'Pressing Side A · Obi Seal',
+  arrivedTitle: 'Spinning Now',
+  arrivedSub: 'Side A · Track 01',
+  reply1: 'Listening right now!',
+  reply2: 'Track 3 hit so hard.',
+  nextCta: 'Press one for Leo',
+  initialIds: ['t1', 't2', 't3'],
+  items: [
+    { id: 't1', short: 'Midnight', sub: '3:42', mins: 3.7, color: 'rgba(251, 191, 36, 0.72)', swatch: '#f59e0b' },
+    { id: 't2', short: 'Kyoto 2AM', sub: '4:10', mins: 4.16, color: 'rgba(96, 165, 250, 0.75)', swatch: '#3b82f6' },
+    { id: 't3', short: 'Velvet', sub: '2:58', mins: 2.96, color: 'rgba(244, 114, 182, 0.75)', swatch: '#ec4899' },
+    { id: 't4', short: 'Coastline', sub: '3:55', mins: 3.92, color: 'rgba(52, 211, 153, 0.75)', swatch: '#10b981' },
+    { id: 't5', short: 'Soft Focus', sub: '3:18', mins: 3.3, color: 'rgba(167, 139, 250, 0.78)', swatch: '#8b5cf6' },
+    { id: 't6', short: 'Afterglow', sub: '4:04', mins: 4.06, color: 'rgba(248, 113, 113, 0.78)', swatch: '#ef4444' },
+  ],
+  formatSub: (picked, vIdx) => `${picked.length} tracks · ${['Jet Black', 'Amber', 'Cobalt'][vIdx]}`,
+  formatMeta: (picked) => `${Math.round(picked.reduce((a, b) => a + b.mins, 0))}m`,
+};
+
+const CAREBOX_CFG = {
+  kind: 'carebox',
+  person: 'leo',
+  title: 'For Leo',
+  wrapVerb: 'Seal',
+  notePlaceholder: 'Write a gift tag',
+  defaultNote: 'Take a breath',
+  flickCue: 'Flick up to dispatch box',
+  sendingLabel: 'Sealing wax · Courier 2h',
+  arrivedTitle: 'Delivered',
+  arrivedSub: 'Doorstep · 14:20',
+  reply1: 'Just opened the box!',
+  reply2: 'That cedar candle smells unreal.',
+  nextCta: 'Pack one for Sam',
+  initialIds: ['candle', 'chocolate', 'polaroid'],
+  items: [
+    { id: 'candle', icon: 'candle', short: 'Candle', sub: '$18', price: 18, swatch: '#dfd5c3' },
+    { id: 'chocolate', icon: 'chocolate', short: 'Cacao', sub: '$9', price: 9, swatch: '#5b3420' },
+    { id: 'matcha', icon: 'matcha', short: 'Matcha', sub: '$16', price: 16, swatch: '#4d7c4f' },
+    { id: 'polaroid', icon: 'polaroid', short: 'Print', sub: '$6', price: 6, swatch: '#60a5fa' },
+    { id: 'cream', icon: 'cream', short: 'Balm', sub: '$14', price: 14, swatch: '#f3d8ce' },
+    { id: 'tea', icon: 'tea', short: 'Chamomile', sub: '$11', price: 11, swatch: '#f59e0b' },
+  ],
+  formatSub: (picked, vIdx) => `${picked.length} items · ${['Kraft', 'Sage', 'Charcoal'][vIdx]}`,
+  formatMeta: (picked) => `$${picked.reduce((a, b) => a + b.price, 0)}`,
+};
+
+const varInstances = {
+  matcha: buildVariationPhone(document.getElementById('var-host-matcha'), MATCHA_CFG),
+  vinyl: buildVariationPhone(document.getElementById('var-host-vinyl'), VINYL_CFG),
+  carebox: buildVariationPhone(document.getElementById('var-host-carebox'), CAREBOX_CFG),
+};
+
+let activeVar = 'matcha';
+
+const navCtrl = bindSlidingThumb(
+  document.getElementById('top-nav'),
+  document.getElementById('nav-seg-thumb'),
+  '.nav-pill',
+  3,
+  (btn) => {
+    const tab = btn.dataset.tab;
+    document.getElementById('panel-lab').classList.toggle('active', tab === 'lab');
+    document.getElementById('panel-variations').classList.toggle('active', tab === 'variations');
+    if (tab === 'variations') requestAnimationFrame(() => varSegCtrl.sync());
+    else requestAnimationFrame(() => modeSegCtrl.sync());
+  }
+);
 
 const varSegCtrl = bindSlidingThumb(
   document.getElementById('var-seg'),
   document.getElementById('var-seg-thumb'),
   '.var-pill',
+  3,
   (btn) => {
-    activeVarKey = btn.dataset.var;
-    document.querySelectorAll('.var-pane').forEach((pane) => {
-      pane.classList.toggle('active', pane.dataset.pane === activeVarKey);
+    activeVar = btn.dataset.var;
+    document.querySelectorAll('.var-screen-pane').forEach((p) => {
+      p.classList.toggle('active', p.dataset.pane === activeVar);
     });
-    updateVarChrome(activeVarKey);
   }
 );
 
-document.getElementById('btn-var-auto').addEventListener('click', () => {
-  const c = varCards[activeVarKey];
-  if (c.getState().phase === 'conflict') c.autoPickAllBest();
-  else if (c.getState().phase === 'ready') c.setPhase('merged');
+document.getElementById('btn-var-action').addEventListener('click', () => {
+  const inst = varInstances[activeVar];
+  const ph = inst.getPhase();
+  if (ph === 'compose') inst.setPhase('wrap');
+  else if (ph === 'wrap') inst.launch();
+  else inst.reset();
+});
+
+document.getElementById('btn-var-vessel').addEventListener('click', () => {
+  varInstances[activeVar].nextVessel();
 });
 
 document.getElementById('btn-var-reset').addEventListener('click', () => {
-  varCards[activeVarKey].reset('conflict');
+  varInstances[activeVar].reset();
 });
 
-// Pre-open first drawer gently for immediate tactile affordance in Studio Pro
-requestAnimationFrame(() => {
-  reproCard.expandRow('main-read', true);
-  varCards.config.expandRow('c-ttl', true);
-  varCards.agent.expandRow('a-quota', true);
-  varCards.contract.expandRow('l-cap', true);
-  updateVarChrome('config');
-  modeSegCtrl.sync();
-});
+// Initial sync
+setVase(0);
+syncBouquetUI();
 
 // ==================== Auto-Director Sequence for 1080p MP4 Capture (?demo=1) ====================
 window.__playDemoDirector = async function () {
-  clearTimers();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // Ensure Reproduction Studio Pro starts cleanly with conflict state visible
+  // Act 1: Start on Reproduction (Studio Pro) with 4 clean stems in Cobalt ceramic vase
   navCtrl.buttons[0].click();
   modeSegCtrl.buttons[1].click();
-  reproCard.reset('conflict');
-  reproCard.expandRow('main-read', false);
-  await sleep(950);
-
-  // Act 1: Inspect Conflict #1, show Amber Semantic Warning -> Combine Both -> Safe Emerald Check
-  reproCard.expandRow('main-read', true);
-  await sleep(750);
-  reproCard.selectHunkOption('h1', 0); // Keep Yours -> Amber warning
-  await sleep(950);
-  reproCard.selectHunkOption('h1', 2); // Combine Both -> Emerald safe
-  await sleep(900);
-
-  // Act 2: Demonstrate One-Click Per-Hunk Undo -> Re-apply
-  reproCard.undoHunk('h1');
-  await sleep(800);
-  reproCard.selectHunkOption('h1', 2);
-  await sleep(750);
-
-  // Act 3: Resolve Hunk 2 & Hunk 3 inside Rotate session keys -> CI Pills Reveal
-  reproCard.expandRow('main-read', false);
-  reproCard.expandRow('main-rotate', true);
+  reproState.stems = ['coral-peony', 'delphinium', 'crimson-tulip', 'chamomile'];
+  reproNoteInput.value = '';
+  setVase(0);
+  setReproPhase('compose');
   await sleep(650);
-  reproCard.selectHunkOption('h2', 2);
-  await sleep(620);
-  reproCard.selectHunkOption('h3', 2);
+
+  // Add stems organically one by one
+  for (const id of ['white-ranunculus', 'purple-anemone', 'blush-rose', 'eucalyptus']) {
+    addStem(id);
+    await sleep(360);
+  }
+
+  // Open Vase Carousel & glide Cobalt -> Fluted Ivory -> Raw Terracotta
+  setVasePickerOpen(true);
+  await sleep(480);
+  setVase(1);
+  await sleep(580);
+  setVase(2);
+  await sleep(600);
+  setVasePickerOpen(false);
+  await sleep(320);
+
+  // Top off editorial bouquet
+  for (const id of ['billy-ball', 'burgundy-dahlia', 'white-ranunculus']) {
+    addStem(id);
+    await sleep(320);
+  }
+  await sleep(480);
+
+  // Act 2: Studio Pro tap-to-pluck & re-add
+  reproState.stems.pop();
+  syncBouquetUI();
+  await sleep(480);
+  addStem('white-ranunculus');
+  await sleep(480);
+
+  // Act 3: Wrap in Kraft Paper + Type Note + Guided Pull-Up Tension + Undo Guard -> Arrived
+  setReproPhase('wrap');
   await sleep(700);
-  reproCard.expandRow('main-rotate', false);
+  const noteText = 'Happy birthday, Mum';
+  for (let i = 1; i <= noteText.length; i++) {
+    reproNoteInput.value = noteText.slice(0, i);
+    await sleep(38);
+  }
+  await sleep(450);
 
-  // Act 4: Hover CI Check Pill tooltips
-  reproCard.forceTooltip(0);
-  await sleep(850);
-  reproCard.forceTooltip(3);
-  await sleep(800);
-  reproCard.forceTooltip(null);
+  // Simulate smooth upward drag with tension bar lock
+  reproTensionTrack.classList.add('visible');
+  reproFlickBundle.style.transform = 'translateY(-48px) scale(0.9)';
+  reproTensionFill.style.width = '68%';
+  reproFlickLabel.textContent = 'Pull higher to lock';
+  await sleep(420);
+  reproFlickBundle.style.transform = 'translateY(-74px) scale(0.88)';
+  reproTensionFill.style.width = '100%';
+  reproTensionFill.classList.add('locked');
+  reproFlickLabel.textContent = 'Release to send';
+  await sleep(420);
 
-  // Act 5: Merge -> Purple Scramble + Halo Burst + Lane Transition
-  reproCard.setPhase('merged');
-  await sleep(1650);
+  // Launch & show 3s Undo toast briefly before arrival
+  triggerSendFlight();
+  await sleep(2750); // arrives cleanly + reaction bubbles appear
+  await sleep(1150);
 
-  // Act 6: Switch to Variations -> Config Diff
+  // Act 4: Variations Showcase (Matcha Bar -> Vinyl Mixtape -> Care Box)
   navCtrl.buttons[1].click();
   varSegCtrl.buttons[0].click();
-  varCards.config.reset('conflict');
-  varCards.config.expandRow('c-ttl', true);
-  await sleep(900);
-  varCards.config.selectHunkOption('cfg1', 2);
-  await sleep(700);
-  varCards.config.autoPickAllBest();
-  await sleep(650);
-  varCards.config.setPhase('merged');
-  await sleep(1100);
+  varInstances.matcha.reset();
+  await sleep(600);
+  varInstances.matcha.toggleItem('yuzu', true);
+  await sleep(380);
+  varInstances.matcha.toggleItem('foam', true);
+  await sleep(480);
+  varInstances.matcha.setPhase('wrap');
+  await sleep(850);
+  varInstances.matcha.launch();
+  await sleep(1850);
 
-  // Act 7: Agent Debate
+  // Variation 2: Vinyl Mixtape
   varSegCtrl.buttons[1].click();
-  varCards.agent.reset('conflict');
-  varCards.agent.expandRow('a-quota', true);
-  await sleep(900);
-  varCards.agent.selectHunkOption('ag1', 2);
-  await sleep(650);
-  varCards.agent.autoPickAllBest();
-  await sleep(650);
-  varCards.agent.setPhase('merged');
-  await sleep(1050);
+  varInstances.vinyl.reset();
+  await sleep(550);
+  varInstances.vinyl.nextVessel(); // Amber Wax
+  await sleep(420);
+  varInstances.vinyl.toggleItem('t4', true);
+  await sleep(340);
+  varInstances.vinyl.toggleItem('t5', true);
+  await sleep(460);
+  varInstances.vinyl.setPhase('wrap');
+  await sleep(850);
+  varInstances.vinyl.launch();
+  await sleep(1800);
 
-  // Act 8: Redline Sync
+  // Variation 3: Care Box
   varSegCtrl.buttons[2].click();
-  varCards.contract.reset('conflict');
-  varCards.contract.expandRow('l-cap', true);
-  await sleep(900);
-  varCards.contract.selectHunkOption('leg1', 1); // Risk: High amber flash
-  await sleep(750);
-  varCards.contract.selectHunkOption('leg1', 2); // Risk: Low emerald
-  await sleep(650);
-  varCards.contract.autoPickAllBest();
-  await sleep(750);
-  varCards.contract.setPhase('merged');
-  await sleep(1250);
+  varInstances.carebox.reset();
+  await sleep(550);
+  varInstances.carebox.toggleItem('matcha', true);
+  await sleep(340);
+  varInstances.carebox.toggleItem('tea', true);
+  await sleep(460);
+  varInstances.carebox.setPhase('wrap');
+  await sleep(850);
+  varInstances.carebox.launch();
+  await sleep(1950);
 
   return 'completed';
 };
-
-// Note: Do NOT auto-fire __playDemoDirector on page load if someone visits ?demo=1 interactively;
-// record-demo.mjs invokes window.__playDemoDirector() explicitly.

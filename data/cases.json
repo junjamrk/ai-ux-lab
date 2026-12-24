@@ -217,5 +217,65 @@
       "teardown": "cases/004-git-merge-graph/TEARDOWN.md",
       "xThread": "cases/004-git-merge-graph/X_THREAD.md"
     }
+  },
+  {
+    "id": "005",
+    "slug": "bouquet-composer",
+    "caseDir": "cases/005-bouquet-composer",
+    "liveUrl": "https://junjamrk.github.io/ai-ux-lab/cases/005-bouquet-composer/",
+    "title": "Tactile Bouquet Composer — An App for Sending Flowers",
+    "subtitle": "Direct-manipulation botanical bouquet builder with vase carousel, kraft wrap, flick-up send, Studio Pro tap-to-pluck & Undo guard + 3 variations",
+    "stage": "published",
+    "featured": true,
+    "createdAt": "2026-12-24",
+    "primitive": "Tactile Ingredient Tray → Direct-Manipulation Vessel Staging → Ceremonial Wrap & Flick-to-Dispatch",
+    "discoveredVia": "User-submitted X breakout post (14.5h fresh launch)",
+    "originalSource": {
+      "authorName": "Satya",
+      "handle": "@heysatya_",
+      "studio": "kree8.studio",
+      "url": "https://x.com/heysatya_/status/2135724730506518775",
+      "publishedAt": "2026-12-23T21:10:30+08:00",
+      "text": "An app for sending flowers to the people who matter 💐",
+      "metricsSnapshot": {
+        "views": 47661,
+        "likes": 820,
+        "bookmarks": 557,
+        "reposts": 42,
+        "replies": 47,
+        "bookmarkToLikeRatio": 0.68
+      },
+      "keyCritiqueReplies": [
+        {
+          "handle": "@Raafay",
+          "quote": "It would be paid if it delivers the same irl."
+        },
+        {
+          "handle": "@Vic_x_Irem",
+          "quote": "Does it eventually get connected to a service that ships the flowers?"
+        },
+        {
+          "handle": "@SlopKingdom",
+          "quote": "But does it work ?"
+        },
+        {
+          "handle": "@farbood",
+          "quote": "open source it and share it with the world!"
+        }
+      ]
+    },
+    "productionBugsIdentified": [
+      "One-Way Stem Addition & Stem Clipping (no individual tap-to-pluck removal or balance cap; stems briefly overlap the vase front glaze)",
+      "Irreversible Home-Bar Slip-Send (Flick it up to send charges $59 on a single upward swipe with no tension threshold or Undo window)"
+    ],
+    "extrapolations": [
+      { "id": "matcha", "title": "Matcha Bar (For Alex)", "domain": "Artisanal Drink & Pour-Over Gifting" },
+      { "id": "vinyl", "title": "Vinyl Mixtape (For Maya)", "domain": "Custom Analog Record & Playlist Gift" },
+      { "id": "carebox", "title": "Care Box (For Leo)", "domain": "Curated Wellness & Gift Parcel" }
+    ],
+    "docs": {
+      "teardown": "cases/005-bouquet-composer/TEARDOWN.md",
+      "xThread": "cases/005-bouquet-composer/X_THREAD.md"
+    }
   }
 ]

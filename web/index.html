@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI UX Lab — Interactive Git Merge Graph</title>
+  <title>AI UX Lab — Tactile Bouquet Composer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d1d1f'/><circle cx='8.5' cy='8.5' r='2.4' fill='white'/><circle cx='15.5' cy='8.5' r='2.4' fill='%230071e3'/><circle cx='8.5' cy='15.5' r='2.4' fill='white' fill-opacity='.45'/><circle cx='15.5' cy='15.5' r='2.4' fill='white'/></svg>" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -39,90 +39,131 @@
       <!-- ==================== VIEW 1: REPRODUCTION ==================== -->
       <section class="tab-panel active" id="panel-lab" role="tabpanel">
         <div class="center-stage">
-          <div class="agent-stage">
-            <div class="prompt-row">
-              <span class="user-bubble">Create PR</span>
-            </div>
-
-            <div class="reasoning-block">
-              <button class="reasoning-toggle" id="reasoning-toggle" type="button" aria-expanded="false">
-                <svg class="reasoning-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                  <path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="reasoning-label" id="reasoning-label">Thinking</span>
-                <span class="reasoning-time tabular" id="reasoning-time">0s</span>
-              </button>
-              <div class="drawer-collapse" id="reasoning-drawer">
-                <div class="drawer-inner">
-                  <div class="reasoning-trace">
-                    <div>Diffing <code>feat/session-refresh</code> against <code>origin/main</code> (4 files, +482 / -37).</div>
-                    <div>Detected upstream key rotation commits by Lena touching <code>auth.ts</code> and <code>middleware.ts</code>.</div>
-                    <div>Mapping hunk-level conflict ownership directly onto commit graph nodes.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Persistent Graph Card Host (mounted once, zero innerHTML wipe) -->
-            <div id="repro-card-host" class="card-host"></div>
-
-            <!-- Agent Summary Narrative -->
-            <div class="drawer-collapse" id="repro-summary-drawer">
-              <div class="drawer-inner">
-                <p class="agent-summary" id="repro-summary-text">
-                  PR <strong>#128</strong> is open, but <code>main</code> moved on while we worked: Lena's session key rotation changed the same lines in <code>auth.ts</code> and <code>middleware.ts</code>. I can merge <code>main</code> in and resolve them.
-                </p>
-              </div>
-            </div>
-
-            <!-- Live Status Chip Bar -->
-            <div class="status-chip-bar">
-              <button class="status-chip" id="repro-status-chip" type="button">
-                <span class="chip-dot" id="repro-chip-dot" aria-hidden="true"></span>
-                <span class="chip-text tabular" id="repro-chip-text">Creating PR</span>
-              </button>
-              <div class="diff-chip tabular" aria-label="Diff summary">
-                <span class="diff-add">+482</span>
-                <span class="diff-del">&minus;37</span>
-                <span class="diff-blocks" aria-hidden="true">
-                  <i class="blk-g"></i><i class="blk-g"></i><i class="blk-g"></i><i class="blk-g"></i><i class="blk-r"></i>
+          <div class="phone-chassis" id="repro-phone">
+            <div class="phone-screen" id="repro-screen" data-phase="compose" data-mode="pro">
+              <!-- Status Bar + Dynamic Island -->
+              <div class="ios-statusbar" aria-hidden="true">
+                <span class="ios-time tabular">9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-icons">
+                  <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><rect x="0.5" y="6" width="2" height="3.5" rx="0.6" fill="currentColor"/><rect x="3.5" y="4.2" width="2" height="5.3" rx="0.6" fill="currentColor"/><rect x="6.5" y="2.2" width="2" height="7.3" rx="0.6" fill="currentColor"/><rect x="9.5" y="0.5" width="2" height="9" rx="0.6" fill="currentColor"/></svg>
+                  <svg width="13" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 3.4C4.2 0.6 9.8 0.6 13 3.4M3.2 5.9C5.3 4 8.7 4 10.8 5.9M5.7 8.4C6.4 7.7 7.6 7.7 8.3 8.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  <svg width="20" height="10" viewBox="0 0 22 11" fill="none"><rect x="0.6" y="0.8" width="18" height="9.4" rx="2.6" stroke="currentColor" stroke-width="1.1"/><rect x="2.3" y="2.5" width="14.6" height="6" rx="1.3" fill="currentColor"/><path d="M20.2 3.8v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                 </span>
               </div>
-            </div>
 
-            <!-- Quiet Composer Frame -->
-            <div class="quiet-composer" aria-hidden="true">
-              <span class="qc-input">Ask anything, or type / for skills</span>
-              <div class="qc-toolbar">
-                <div class="qc-left">
-                  <span class="qc-plus">+</span>
-                  <span class="qc-pill">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7z" stroke="currentColor" stroke-width="1.25"/></svg>
-                    <span>acme-webapp</span>
-                  </span>
-                  <span class="qc-mode">
-                    <span class="qc-mode-active">
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M5 13h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
-                      Local
-                    </span>
-                    <span class="qc-mode-cloud">
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.5 11.5h7a2.5 2.5 0 0 0 .3-5 3.8 3.8 0 0 0-7.2-1 2.5 2.5 0 0 0-.1 6z" stroke="currentColor" stroke-width="1.25"/></svg>
-                    </span>
-                  </span>
+              <!-- Header Bar (Morphs smoothly between Compose, Wrap, Arrived) -->
+              <div class="app-header">
+                <div class="header-compose-row">
+                  <div class="recipient-group">
+                    <div class="recipient-avatar" id="repro-avatar"></div>
+                    <div class="recipient-copy">
+                      <div class="recipient-title blur-swap" id="repro-title">For Mum</div>
+                      <div class="recipient-sub tabular blur-swap" id="repro-sub">4 stems, by noon</div>
+                    </div>
+                  </div>
+                  <button class="wrap-cta tabular" id="btn-wrap" type="button">
+                    <span class="wrap-cta-verb">Wrap</span>
+                    <span class="wrap-cta-price" id="repro-price">$35</span>
+                  </button>
                 </div>
-                <div class="qc-right">
-                  <span class="qc-effort">
-                    <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
-                    <span>Medium</span>
-                  </span>
-                  <span class="qc-mic">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="5.5" y="2" width="5" height="7.5" rx="2.5" stroke="currentColor" stroke-width="1.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
-                  </span>
-                  <span class="qc-send">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
+
+                <!-- Studio Pro Micro Balance + IRL Florist Strip -->
+                <div class="pro-hud-strip" id="repro-pro-strip">
+                  <span class="pro-balance-pill tabular" id="repro-balance-pill">Balanced · 4/11 stems</span>
+                  <button class="pro-channel-pill" id="repro-channel-pill" type="button">IRL Florist · Noon</button>
+                </div>
+
+                <!-- Wrap Mode Inline Note Header -->
+                <div class="header-wrap-row">
+                  <input
+                    class="note-input"
+                    id="repro-note-input"
+                    type="text"
+                    value=""
+                    placeholder="Write her a note"
+                    aria-label="Gift note"
+                    maxlength="36"
+                  />
+                  <button class="circle-icon-btn" id="btn-unwrap" type="button" aria-label="Unwrap bouquet">
+                    <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M3.2 3.2l7.6 7.6M10.8 3.2l-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  </button>
                 </div>
               </div>
+
+              <!-- Interactive Center Stage (Bouquet + Vase Carousel + Kraft Wrap) -->
+              <div class="bouquet-stage" id="repro-stage">
+                <!-- Flick-Up Draggable Wrapper -->
+                <div class="flick-bundle" id="repro-flick-bundle">
+                  <!-- Kraft Paper Back Cone (visible in wrap phase) -->
+                  <div class="wrap-back-layer" id="repro-wrap-back" aria-hidden="true"></div>
+
+                  <!-- Persistent Stem Slots Layer (Zero DOM wipe!) -->
+                  <div class="stems-layer" id="repro-stems-layer"></div>
+
+                  <!-- Sculptural Vase Carousel Layer -->
+                  <div class="vase-carousel-viewport" id="repro-vase-viewport">
+                    <div class="vase-track" id="repro-vase-track">
+                      <div class="vase-slide" data-vase="0"></div>
+                      <div class="vase-slide" data-vase="1"></div>
+                      <div class="vase-slide" data-vase="2"></div>
+                    </div>
+                  </div>
+
+                  <!-- Kraft Paper Front Cone + Satin Red Ribbon (visible in wrap phase) -->
+                  <div class="wrap-front-layer" id="repro-wrap-front" aria-hidden="true"></div>
+                </div>
+
+                <!-- Flanking Floating Action Buttons (Dice Shuffle + Vase Carousel) -->
+                <button class="stage-fab fab-left" id="btn-dice" type="button" aria-label="Randomize bouquet">
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="2.2" y="2.2" width="13.6" height="13.6" rx="3.5" stroke="currentColor" stroke-width="1.45"/><circle cx="6.1" cy="6.1" r="1.15" fill="currentColor"/><circle cx="11.9" cy="6.1" r="1.15" fill="currentColor"/><circle cx="9" cy="9" r="1.15" fill="currentColor"/><circle cx="6.1" cy="11.9" r="1.15" fill="currentColor"/><circle cx="11.9" cy="11.9" r="1.15" fill="currentColor"/></svg>
+                </button>
+                <button class="stage-fab fab-right" id="btn-vase-mode" type="button" aria-label="Switch vase">
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M6.8 3h4.4l-.6 2.3c2.1 1 3.1 3.1 2.7 5.7-.3 2-1.4 3.5-2.6 4H7.3c-1.2-.5-2.3-2-2.6-4-.4-2.6.6-4.7 2.7-5.7L6.8 3z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
+                </button>
+
+                <!-- Vase Indicator Dots (visible when vase picker active) -->
+                <div class="vase-dots" id="repro-vase-dots" role="tablist" aria-label="Select vase">
+                  <button class="vase-dot active" data-vase="0" type="button" aria-label="Cobalt ceramic"></button>
+                  <button class="vase-dot" data-vase="1" type="button" aria-label="Fluted ivory"></button>
+                  <button class="vase-dot" data-vase="2" type="button" aria-label="Raw terracotta"></button>
+                </div>
+
+                <!-- Studio Pro Tap-to-Pluck Hint -->
+                <div class="pluck-hint" id="repro-pluck-hint">Tap any bloom to pluck</div>
+
+                <!-- Wrap Phase Flick-Up Gesture Cue + Tension Bar -->
+                <div class="flick-cue" id="repro-flick-cue">
+                  <div class="tension-track" id="repro-tension-track"><span class="tension-fill" id="repro-tension-fill"></span></div>
+                  <svg class="flick-chevron" width="14" height="8" viewBox="0 0 14 8" fill="none"><path d="M2 6.5L7 1.8l5 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="flick-label" id="repro-flick-label">Flick it up to send</span>
+                </div>
+
+                <!-- Studio Pro 3s Undo Send Safety Toast -->
+                <div class="undo-toast" id="repro-undo-toast">
+                  <span class="undo-toast-text" id="repro-undo-text">Sending to Mum · Noon</span>
+                  <button class="undo-toast-btn" id="btn-undo-send" type="button">Undo</button>
+                </div>
+              </div>
+
+              <!-- Bottom Botanical Stem Tray (Persistent mounted flowers) -->
+              <div class="bottom-tray-area">
+                <div class="stem-tray" id="repro-stem-tray" role="list" aria-label="Flower stems"></div>
+
+                <!-- Arrived Reaction Bubbles & Next Recipient Loop -->
+                <div class="arrived-dock" id="repro-arrived-dock">
+                  <div class="chat-stack">
+                    <div class="chat-avatar" id="repro-chat-avatar"></div>
+                    <div class="chat-bubbles">
+                      <div class="chat-bubble b1">Oh, they're gorgeous!</div>
+                      <div class="chat-bubble b2" id="repro-chat-b2">You remembered the peonies.</div>
+                    </div>
+                  </div>
+                  <button class="next-cta" id="btn-send-maya" type="button">Send some to Maya</button>
+                </div>
+              </div>
+
+              <div class="ios-home-bar" aria-hidden="true"></div>
             </div>
           </div>
 
@@ -134,9 +175,9 @@
               <button class="mini-seg-btn active" data-mode="pro" type="button">Studio Pro</button>
             </div>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="btn-play" type="button">Replay</button>
+            <button class="dock-btn" id="btn-repro-next" type="button">Wrap &amp; Flick</button>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="btn-reset" type="button">Reset</button>
+            <button class="dock-btn" id="btn-repro-reset" type="button">Reset</button>
           </div>
         </div>
       </section>
@@ -146,30 +187,24 @@
         <div class="center-stage">
           <div class="variation-pills" id="var-seg" role="tablist" aria-label="Variations">
             <span class="var-seg-thumb" id="var-seg-thumb" aria-hidden="true"></span>
-            <button class="var-pill active" data-var="config" type="button">Config Diff</button>
-            <button class="var-pill" data-var="agent" type="button">Agent Debate</button>
-            <button class="var-pill" data-var="contract" type="button">Redline Sync</button>
+            <button class="var-pill active" data-var="matcha" type="button">Matcha Bar</button>
+            <button class="var-pill" data-var="vinyl" type="button">Vinyl Mixtape</button>
+            <button class="var-pill" data-var="carebox" type="button">Care Box</button>
           </div>
 
-          <!-- Three Persistent Mounted Variation Cards (smooth crossfade, zero DOM wipe) -->
-          <div class="agent-stage var-stage">
-            <div class="var-deck" id="var-deck">
-              <div class="var-pane active" data-pane="config" id="var-host-config"></div>
-              <div class="var-pane" data-pane="agent" id="var-host-agent"></div>
-              <div class="var-pane" data-pane="contract" id="var-host-contract"></div>
-            </div>
-            <p class="agent-summary var-summary" id="var-summary-text"></p>
-            <div class="status-chip-bar">
-              <div class="status-chip static">
-                <span class="chip-dot" id="var-chip-dot" aria-hidden="true"></span>
-                <span class="chip-text tabular" id="var-chip-text"></span>
-              </div>
-              <div class="diff-chip tabular" id="var-meta-chip"></div>
+          <!-- Persistent iPhone Frame hosting 3 Mounted Persistent Variation Screens -->
+          <div class="phone-chassis var-chassis">
+            <div class="var-phone-deck">
+              <div class="var-screen-pane active" data-pane="matcha" id="var-host-matcha"></div>
+              <div class="var-screen-pane" data-pane="vinyl" id="var-host-vinyl"></div>
+              <div class="var-screen-pane" data-pane="carebox" id="var-host-carebox"></div>
             </div>
           </div>
 
           <div class="floating-dock" role="toolbar" aria-label="Variation controls">
-            <button class="dock-btn" id="btn-var-auto" type="button">Auto Resolve</button>
+            <button class="dock-btn" id="btn-var-action" type="button">Wrap &amp; Flick</button>
+            <span class="dock-sep"></span>
+            <button class="dock-btn" id="btn-var-vessel" type="button">Next Vessel</button>
             <span class="dock-sep"></span>
             <button class="dock-btn" id="btn-var-reset" type="button">Reset</button>
           </div>
