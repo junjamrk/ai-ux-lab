@@ -33,6 +33,9 @@
       <div class="center-stage">
         <div class="phone-chassis" id="phone-chassis">
           <div class="phone-screen" id="phone-screen" data-phase="compose">
+            <!-- Full-Bleed Three.js WebGL 3D Bouquet & Hollow Ceramic Studio Canvas -->
+            <canvas class="stage-webgl-canvas" id="stage-webgl-canvas" aria-label="Interactive 3D ceramic vase and flower arrangement"></canvas>
+
             <!-- Status Bar + Dynamic Island -->
             <div class="ios-statusbar" aria-hidden="true">
               <span class="ios-time tabular">9:41</span>
@@ -77,48 +80,9 @@
               </div>
             </div>
 
-            <!-- Interactive Tactile Bouquet Stage -->
+            <!-- Interactive 3D Stage Pointer Surface & Floating Controls -->
             <div class="bouquet-stage" id="bouquet-stage">
-              <div class="flick-bundle" id="flick-bundle">
-                <!-- Layer 1: Kraft Paper Back Cone (behind stems in wrap mode) -->
-                <img class="wrap-layer wrap-back" src="./assets/wrap-back.png" alt="" draggable="false" aria-hidden="true" />
-
-                <!-- Layer 2: Active Vase Back Interior Rim (behind inserted stems) -->
-                <div class="vase-back-host" id="vase-back-host" aria-hidden="true">
-                  <img class="vase-part active" data-vase="0" src="./assets/vase-cobalt-back.png" alt="" draggable="false" />
-                  <img class="vase-part" data-vase="1" src="./assets/vase-ivory-back.png" alt="" draggable="false" />
-                  <img class="vase-part" data-vase="2" src="./assets/vase-terracotta-back.png" alt="" draggable="false" />
-                </div>
-
-                <!-- Layer 3: Inserted Real-Physics Stems (clipped inside ceramic body / kraft waist) -->
-                <div class="stems-clip-pocket" id="stems-clip-pocket">
-                  <div class="stems-layer" id="stems-layer"></div>
-                </div>
-
-                <!-- Layer 4: Vase Mouth Magnetic Drop Glow (shows subtly while carrying a flower near rim) -->
-                <div class="vase-mouth-halo" id="vase-mouth-halo" aria-hidden="true"></div>
-
-                <!-- Layer 5: Sculpted Vase Front Body & Carousel (IN FRONT of inserted stems!) -->
-                <div class="vase-carousel-viewport" id="vase-carousel-viewport">
-                  <div class="vase-track" id="vase-track">
-                    <div class="vase-slide" data-vase="0">
-                      <img class="vase-front-img" src="./assets/vase-cobalt-front.png" alt="Cobalt ceramic vase" draggable="false" />
-                      <img class="vase-full-img" src="./assets/vase-cobalt.png" alt="" draggable="false" />
-                    </div>
-                    <div class="vase-slide" data-vase="1">
-                      <img class="vase-front-img" src="./assets/vase-ivory-front.png" alt="Fluted ivory ceramic vase" draggable="false" />
-                      <img class="vase-full-img" src="./assets/vase-ivory.png" alt="" draggable="false" />
-                    </div>
-                    <div class="vase-slide" data-vase="2">
-                      <img class="vase-front-img" src="./assets/vase-terracotta-front.png" alt="Raw terracotta vase" draggable="false" />
-                      <img class="vase-full-img" src="./assets/vase-terracotta.png" alt="" draggable="false" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Layer 6: Kraft Paper Front V-Pocket + Crimson Satin Bow (IN FRONT of stems!) -->
-                <img class="wrap-layer wrap-front" src="./assets/wrap-front.png" alt="" draggable="false" aria-hidden="true" />
-              </div>
+              <div class="stage-hit-layer" id="stage-hit-layer"></div>
 
               <!-- Flanking Floating Action Buttons (Dice Auto-Arrange + Vase Switcher) -->
               <button class="stage-fab fab-left" id="btn-dice" type="button" aria-label="Curate a surprise bouquet">
@@ -130,9 +94,9 @@
 
               <!-- Vase Indicator Dots (visible during vase peek) -->
               <div class="vase-dots" id="vase-dots" role="tablist" aria-label="Choose vase">
-                <button class="vase-dot active" data-vase="0" type="button" aria-label="Cobalt ceramic"></button>
-                <button class="vase-dot" data-vase="1" type="button" aria-label="Fluted ivory"></button>
-                <button class="vase-dot" data-vase="2" type="button" aria-label="Raw terracotta"></button>
+                <button class="vase-dot active" data-vase="0" type="button" aria-label="Cobalt amphora"></button>
+                <button class="vase-dot" data-vase="1" type="button" aria-label="Fluted ivory stoneware"></button>
+                <button class="vase-dot" data-vase="2" type="button" aria-label="Raw terracotta amphora"></button>
               </div>
 
               <!-- Wrap Phase Flick-Up Gesture Cue -->
@@ -164,9 +128,6 @@
                 <button class="next-cta" id="btn-send-next" type="button">Send some to Maya</button>
               </div>
             </div>
-
-            <!-- Airborne Layer (Held or Flying Stems Float Freely Above Everything) -->
-            <div class="airborne-layer" id="airborne-layer" aria-hidden="true"></div>
 
             <div class="ios-home-bar" aria-hidden="true"></div>
           </div>

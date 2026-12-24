@@ -43,8 +43,8 @@ function parseArgs(argv) {
 
 function findChromeBinary() {
   const candidates = [
-    path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
   ];
   for (const p of candidates) {
@@ -154,7 +154,6 @@ async function main() {
     [
       '--headless=new',
       '--no-sandbox',
-      '--disable-gpu',
       '--hide-scrollbars',
       '--mute-audio',
       `--remote-debugging-port=${opts.port}`,
@@ -218,6 +217,7 @@ async function main() {
       const shot = await cdp.send('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 92,
+        clip: { x: 0, y: 0, width: opts.width, height: opts.height, scale: 1.5 },
       });
       idx += 1;
       const file = path.join(framesDir, `frame_${String(idx).padStart(5, '0')}.jpg`);

@@ -8,7 +8,6 @@
   --green: #16a34a;
   --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring: cubic-bezier(0.22, 1.14, 0.36, 1);
-  --ease-plunge: cubic-bezier(0.18, 0.88, 0.28, 1.06);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
 }
 
@@ -151,8 +150,20 @@ img {
   touch-action: none;
 }
 
+/* Full-Bleed Three.js 3D Studio Canvas */
+.stage-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 16;
+  pointer-events: none;
+  display: block;
+}
+
 /* iOS Status Bar */
 .ios-statusbar {
+  position: relative;
   flex-shrink: 0;
   height: 36px;
   padding: 10px 22px 0;
@@ -160,7 +171,7 @@ img {
   align-items: center;
   justify-content: space-between;
   color: var(--ink);
-  z-index: 20;
+  z-index: 22;
 }
 
 .ios-time {
@@ -188,7 +199,7 @@ img {
   flex-shrink: 0;
   padding: 9px 18px 2px;
   min-height: 54px;
-  z-index: 20;
+  z-index: 22;
 }
 
 .header-compose-row {
@@ -346,317 +357,31 @@ img {
   opacity: 0.38;
 }
 
-/* ==================== Tactile Bouquet & 3D Vase Stage ==================== */
+/* ==================== Interactive 3D Stage Overlay ==================== */
 .bouquet-stage {
   position: relative;
   flex: 1;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  pointer-events: none;
 }
 
-.flick-bundle {
-  position: relative;
-  width: 298px;
-  height: 382px;
-  will-change: transform, opacity;
-  transition: transform 460ms var(--ease-fluid), opacity 340ms var(--ease-fluid);
-}
-
-.phone-screen[data-phase="wrap"] .flick-bundle {
+.stage-hit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: auto;
   cursor: grab;
-  transform: translateY(14px) scale(0.95);
 }
 
-.phone-screen[data-phase="wrap"] .flick-bundle.dragging {
+.stage-hit-layer.dragging {
   cursor: grabbing;
-  transition: none;
-}
-
-.phone-screen[data-phase="sending"] .flick-bundle {
-  transform: translateY(-580px) scale(0.84) rotate(-3deg);
-  opacity: 0;
-  transition: transform 540ms cubic-bezier(0.32, 0, 0.67, 0), opacity 420ms ease;
-}
-
-.phone-screen[data-phase="arrived"] .flick-bundle {
-  transform: translateY(-10px) scale(0.94);
-}
-
-/* Vase subtle physical recoil wobble when a stem seats inside! */
-@keyframes vaseSettleWobble {
-  0% { transform: translateX(-50%) rotate(0deg) translateY(0px); }
-  28% { transform: translateX(-50%) rotate(var(--wobble-dir, 1.4deg)) translateY(2.2px) scaleY(0.985); }
-  62% { transform: translateX(-50%) rotate(calc(var(--wobble-dir, 1.4deg) * -0.45)) translateY(-0.6px) scaleY(1.005); }
-  100% { transform: translateX(-50%) rotate(0deg) translateY(0px); }
-}
-
-/* Layer 1 & 6: Photorealistic Kraft Wrap Back & Front V-Pocket */
-.wrap-layer {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  width: 230px;
-  height: 356px;
-  object-fit: contain;
-  transform: translateX(-50%) scale(0.84) translateY(16px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 380ms var(--ease-fluid), transform 460ms var(--ease-spring);
-}
-
-.wrap-back {
-  z-index: 1;
-  filter: drop-shadow(0 14px 20px rgba(80, 52, 24, 0.14));
-}
-
-.wrap-front {
-  z-index: 9;
-  filter: drop-shadow(0 6px 12px rgba(60, 36, 16, 0.12));
-}
-
-.phone-screen[data-phase="wrap"] .wrap-layer,
-.phone-screen[data-phase="sending"] .wrap-layer {
-  opacity: 1;
-  transform: translateX(-50%) scale(1) translateY(0);
-}
-
-/* Layer 2: Active Vase Back Interior Rim (behind inserted stems) */
-.vase-back-host {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: 112px;
-  height: 140px;
-  transform: translateX(-50%);
-  z-index: 2;
-  pointer-events: none;
-  transition: opacity 280ms var(--ease-fluid), transform 380ms var(--ease-fluid);
-}
-
-.vase-back-host .vase-part {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-
-.vase-back-host .vase-part.active {
-  opacity: 1;
-}
-
-.vase-back-host.peeking-hide,
-.phone-screen[data-phase="wrap"] .vase-back-host,
-.phone-screen[data-phase="sending"] .vase-back-host {
-  opacity: 0;
-}
-
-/* Layer 3: Clipped Stems Pocket (stems disappear smoothly inside vase body / kraft ribbon!) */
-.stems-clip-pocket {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -16px;
-  /* Bottom sits 38px INSIDE the opaque ceramic vase so stems vanish inside the pot! */
-  bottom: 92px;
-  overflow: hidden;
-  z-index: 4;
-  pointer-events: none;
-  transition: bottom 380ms var(--ease-fluid), transform 420ms var(--ease-fluid);
-}
-
-.phone-screen[data-phase="wrap"] .stems-clip-pocket,
-.phone-screen[data-phase="sending"] .stems-clip-pocket {
-  /* In wrap mode, stems tuck cleanly inside the narrow crimson bow waist */
-  bottom: 146px;
-  transform: translateY(-6px) scale(0.86);
-}
-
-.stems-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Individual Persistent Placed Flower Object */
-.placed-stem {
-  position: absolute;
-  /* Anchor bottom directly at the vase throat center inside stems-clip-pocket */
-  left: 50%;
-  bottom: -24px;
-  transform-origin: var(--pivot-x, 50%) 100%;
-  will-change: transform, opacity, filter;
-  pointer-events: none;
-  /* Base positioned transform (angle, horizontal throat tuck, vertical insertion slide) */
-  transform:
-    translateX(calc(-1 * var(--pivot-x, 50%) + var(--neck-x, 0px)))
-    rotate(var(--angle, 0deg))
-    translateY(calc(var(--depth, 0px) + var(--slide-offset, 0px)))
-    scale(var(--scale, 1));
-  transition: transform 440ms var(--ease-plunge), opacity 220ms ease, filter 200ms ease;
-}
-
-.placed-stem.sliding-in {
-  transition: transform 340ms cubic-bezier(0.16, 0.92, 0.24, 1.04), opacity 140ms ease;
-}
-
-.placed-stem.adjusting {
-  transition: none;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
-}
-
-.placed-stem.rustle {
-  transition: transform 360ms var(--ease-spring);
-}
-
-.placed-stem.removing {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.placed-stem img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.1));
-  pointer-events: none;
-}
-
-/* Generous invisible grab handle on the bloom head so you can drag/reposition or pull any flower out! */
-.placed-stem .stem-grab-head {
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 0;
-  height: 46%;
-  border-radius: 50%;
-  pointer-events: auto;
-  cursor: grab;
-}
-
-.phone-screen:not([data-phase="compose"]) .placed-stem .stem-grab-head {
-  pointer-events: none;
-}
-
-.placed-stem .stem-grab-head:hover {
-  cursor: grab;
-}
-
-/* Layer 4: Subtle Magnetic Vase Rim Halo when hovering a held flower over the opening */
-.vase-mouth-halo {
-  position: absolute;
-  left: 50%;
-  bottom: 138px;
-  width: 56px;
-  height: 16px;
-  transform: translateX(-50%) scale(0.8);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(22, 163, 74, 0.24) 0%, rgba(22, 163, 74, 0) 74%);
-  box-shadow: 0 0 0 1.5px rgba(22, 163, 74, 0.22);
-  opacity: 0;
-  z-index: 6;
-  pointer-events: none;
-  transition: opacity 200ms var(--ease-fluid), transform 260ms var(--ease-spring);
-}
-
-.vase-mouth-halo.active {
-  opacity: 1;
-  transform: translateX(-50%) scale(1.08);
-}
-
-/* Layer 5: Sculpted Photorealistic Vase Carousel (IN FRONT of inserted stems!) */
-.vase-carousel-viewport {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: 298px;
-  height: 146px;
-  transform: translateX(-50%);
-  overflow: hidden;
-  z-index: 7;
-  pointer-events: none;
-  transition: opacity 320ms var(--ease-fluid), transform 420ms var(--ease-fluid);
-}
-
-.vase-carousel-viewport.wobble {
-  animation: vaseSettleWobble 440ms var(--ease-fluid);
-}
-
-.vase-carousel-viewport.vase-ready .vase-slide.is-current img {
-  transform: scale(1.028);
-}
-
-.phone-screen[data-phase="wrap"] .vase-carousel-viewport,
-.phone-screen[data-phase="sending"] .vase-carousel-viewport {
-  opacity: 0;
-  transform: translateX(-50%) scale(0.84) translateY(20px);
-  pointer-events: none;
-}
-
-.vase-track {
-  display: flex;
-  align-items: flex-end;
-  height: 100%;
-  transition: transform 440ms var(--ease-fluid);
-}
-
-.vase-slide {
-  position: relative;
-  flex: 0 0 298px;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.vase-carousel-viewport.peeking .vase-slide {
-  flex: 0 0 132px;
-}
-
-.vase-carousel-viewport.peeking .vase-track {
-  padding: 0 83px;
-}
-
-.vase-slide img {
-  position: absolute;
-  bottom: 0;
-  width: 112px;
-  height: 140px;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.16));
-  transition: transform 280ms var(--ease-spring), opacity 200ms ease;
-}
-
-/* When centered (not peeking), show the cut front-lip image so stems sit INSIDE the mouth! */
-.vase-slide .vase-full-img {
-  opacity: 0;
-}
-.vase-slide .vase-front-img {
-  opacity: 1;
-}
-
-/* When peeking carousel is open, show full intact vases on the sides */
-.vase-carousel-viewport.peeking .vase-slide:not(.is-current) .vase-full-img {
-  opacity: 1;
-}
-.vase-carousel-viewport.peeking .vase-slide:not(.is-current) .vase-front-img {
-  opacity: 0;
 }
 
 /* Flanking Stage FABs (Dice + Vase Switcher) */
 .stage-fab {
   position: absolute;
-  bottom: 24px;
-  z-index: 14;
+  bottom: 22px;
+  z-index: 24;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -666,6 +391,7 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;
   box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.12);
   transition: transform 240ms var(--ease-spring), opacity 240ms var(--ease-fluid), background-color 180ms ease, color 180ms ease;
 }
@@ -696,10 +422,10 @@ img {
 /* Vase Dots */
 .vase-dots {
   position: absolute;
-  bottom: 1px;
+  bottom: -10px;
   left: 50%;
   transform: translateX(-50%) translateY(6px);
-  z-index: 14;
+  z-index: 24;
   display: inline-flex;
   gap: 6px;
   opacity: 0;
@@ -731,10 +457,10 @@ img {
 /* Flick-Up Cue + Tension Bar */
 .flick-cue {
   position: absolute;
-  bottom: -26px;
+  bottom: -76px;
   left: 50%;
   transform: translateX(-50%) translateY(8px);
-  z-index: 14;
+  z-index: 24;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -798,10 +524,10 @@ img {
 /* Undo Send Safety Toast */
 .undo-toast {
   position: absolute;
-  bottom: 28px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%) translateY(16px) scale(0.95);
-  z-index: 26;
+  z-index: 28;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -845,7 +571,11 @@ img {
   flex-shrink: 0;
   height: 116px;
   width: 100%;
-  z-index: 15;
+  z-index: 12;
+}
+
+.phone-screen[data-phase="arrived"] .bottom-tray-area {
+  z-index: 22;
 }
 
 .stem-tray {
@@ -895,7 +625,7 @@ img {
 }
 
 .tray-stem-btn.lifting {
-  opacity: 0.28;
+  opacity: 0.25;
   transform: translateY(6px) scale(0.94);
 }
 
@@ -910,38 +640,13 @@ img {
   pointer-events: none;
 }
 
-/* ==================== Airborne Layer (Held / Flying Stems) ==================== */
-.airborne-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.airborne-stem {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: var(--pivot-x, 50%) 85%;
-  will-change: transform, opacity;
-  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.2));
-  pointer-events: none;
-}
-
-.airborne-stem img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 /* ==================== Arrived Reaction Dock ==================== */
 .arrived-dock {
   position: absolute;
   left: 16px;
   right: 16px;
   bottom: 14px;
+  z-index: 24;
   display: flex;
   flex-direction: column;
   gap: 10px;
