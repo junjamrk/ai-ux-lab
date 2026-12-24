@@ -34,10 +34,16 @@ export function syncPages() {
     throw new Error(`Active case web folder not found: ${srcCaseWeb}`);
   }
 
-  // Copy active case static showcase files to web/ root
+  // Copy active case static showcase files (and subdirectories such as assets/) to web/ root
   for (const entry of fs.readdirSync(srcCaseWeb, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || !entry.isFile()) continue;
-    fs.copyFileSync(path.join(srcCaseWeb, entry.name), path.join(WEB_DIR, entry.name));
+    if (entry.name.startsWith('.')) continue;
+    const srcPath = path.join(srcCaseWeb, entry.name);
+    const dstPath = path.join(WEB_DIR, entry.name);
+    if (entry.isDirectory()) {
+      fs.cpSync(srcPath, dstPath, { recursive: true, force: true });
+    } else if (entry.isFile()) {
+      fs.copyFileSync(srcPath, dstPath);
+    }
   }
 
   // Sync public-safe JSON catalogs only (never topic-radar.json)

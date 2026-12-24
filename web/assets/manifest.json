@@ -1,0 +1,85 @@
+{
+  "coral-peony": {
+    "w": 316,
+    "h": 606,
+    "aspect": 0.521,
+    "stemFootRatio": 0.489
+  },
+  "delphinium": {
+    "w": 244,
+    "h": 701,
+    "aspect": 0.348,
+    "stemFootRatio": 0.496
+  },
+  "crimson-tulip": {
+    "w": 253,
+    "h": 607,
+    "aspect": 0.417,
+    "stemFootRatio": 0.524
+  },
+  "chamomile": {
+    "w": 305,
+    "h": 596,
+    "aspect": 0.512,
+    "stemFootRatio": 0.453
+  },
+  "blush-rose": {
+    "w": 289,
+    "h": 554,
+    "aspect": 0.522,
+    "stemFootRatio": 0.487
+  },
+  "white-ranunculus": {
+    "w": 271,
+    "h": 558,
+    "aspect": 0.486,
+    "stemFootRatio": 0.5
+  },
+  "purple-anemone": {
+    "w": 281,
+    "h": 555,
+    "aspect": 0.506,
+    "stemFootRatio": 0.496
+  },
+  "eucalyptus": {
+    "w": 175,
+    "h": 594,
+    "aspect": 0.295,
+    "stemFootRatio": 0.396
+  },
+  "burgundy-dahlia": {
+    "w": 349,
+    "h": 717,
+    "aspect": 0.487,
+    "stemFootRatio": 0.498
+  },
+  "billy-ball": {
+    "w": 236,
+    "h": 720,
+    "aspect": 0.328,
+    "stemFootRatio": 0.503
+  },
+  "vase-cobalt": {
+    "w": 335,
+    "h": 480,
+    "aspect": 0.698,
+    "splitRatio": 0.044
+  },
+  "vase-ivory": {
+    "w": 316,
+    "h": 480,
+    "aspect": 0.658,
+    "splitRatio": 0.044
+  },
+  "vase-terracotta": {
+    "w": 330,
+    "h": 480,
+    "aspect": 0.688,
+    "splitRatio": 0.056
+  },
+  "wrap": {
+    "w": 679,
+    "h": 1052,
+    "aspect": 0.645
+  }
+}
