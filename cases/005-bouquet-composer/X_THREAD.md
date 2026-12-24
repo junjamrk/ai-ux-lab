@@ -9,15 +9,12 @@
 
 ## Tweet 1 · 主推（零外链防限流 + 原生 MP4）
 
-发出去 14 小时破 4.7 万浏览、评论区都在问「is this working / 能直接玩吗」的治愈系插花送花 App，我做成可直接动手插花并上滑寄出的网页版了：
-
-1:1 复现 @heysatya_ 的点花入瓶、3 款花瓶滑动切换、牛皮纸丝带打包与「上滑寄出」，还补了 Studio Pro 模式（点花直接拔出 + 防误触张力条 + 寄出 Undo 撤回），并把底层交互举一反三到 3 个新场景（手冲抹茶杯 / 黑胶歌单 / 治愈礼盒）。
-
-在线可玩永久链接放首评 🧵
+能直接玩吗的治愈系插花送花 App
+https://junjamrk.github.io/ai-ux-lab/cases/005-bouquet-composer/
 
 ---
 
-## Reply 1（主推发出 1–3 分钟后发布）
+## Reply 1
 
 🔗 在线直接动手插花、打包、上滑寄出（1:1 复现 + Studio Pro + 3 个 60fps 跨场景变体）：
 https://junjamrk.github.io/ai-ux-lab/cases/005-bouquet-composer/
